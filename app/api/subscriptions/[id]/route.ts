@@ -1,0 +1,72 @@
+import Subscription from "@/lib/models/Subscription";
+import { connectToDB } from "@/lib/mongoDB";
+import { NextRequest, NextResponse } from "next/server";
+
+export const GET = async (req: NextRequest, props: { params: Promise<{ id: string }> }) => {
+  const params = await props.params;
+  try {
+    await connectToDB();
+
+    const subscription = await Subscription.findById(params.id);
+
+    if (!subscription) {
+      return new NextResponse(JSON.stringify({ message: "Subscription Not Found" }), { status: 404 });
+    }
+
+    return NextResponse.json({ subscriptionDetails: subscription }, { status: 200 });
+  } catch (err) {
+    console.log("[subscriptionId_GET]", err);
+    return new NextResponse("Internal Server Error", { status: 500 });
+  }
+};
+
+export const POST = async (req: NextRequest, props: { params: Promise<{ id: string }> }) => {
+  const params = await props.params;
+  try {
+    const { paymentStatus, paymentProofUrl } = await req.json();
+    await connectToDB();
+
+    const subscription = await Subscription.findById(params.id);
+    if (!subscription) {
+      return new NextResponse(JSON.stringify({ message: "Subscription Not Found" }), { status: 404 });
+    }
+
+    const isNewPaymentProof = paymentProofUrl && paymentProofUrl !== subscription.paymentProofUrl;
+    if (paymentStatus) subscription.paymentStatus = paymentStatus;
+    if (paymentProofUrl) {
+      subscription.paymentProofUrl = paymentProofUrl;
+      subscription.paymentProofUploadedAt = new Date();
+    }
+
+    await subscription.save();
+
+    if (isNewPaymentProof) {
+      try {
+        const adminEmail = process.env.SMTP_USER;
+        if (adminEmail) {
+          const { getPaymentProofUploadedTemplate } = await import("@/lib/email-templates");
+          const { sendMail } = await import("@/lib/mailer");
+          await sendMail(
+            adminEmail,
+            `Payment proof uploaded - Pantry Club #${subscription._id.toString().slice(-6).toUpperCase()}`,
+            getPaymentProofUploadedTemplate({
+              _id: subscription._id,
+              customerEmail: subscription.customerEmail,
+              totalAmount: subscription.planPrice,
+              paymentProofUrl: subscription.paymentProofUrl,
+            })
+          );
+        }
+      } catch (emailErr) {
+        console.error("Failed to send payment-proof notification email:", emailErr);
+      }
+    }
+
+    return NextResponse.json(subscription, { status: 200 });
+  } catch (err) {
+    console.log("[subscriptionId_POST]", err);
+    return new NextResponse("Internal Server Error", { status: 500 });
+  }
+};
+
+export const dynamic = "force-dynamic";

@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+ 
+html,
+body,
+:root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #f8fafc;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: #94a3b8;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .dashboard-sidebar,
+  .dashboard-topbar {
+    display: none !important;
+  }
+  main {
+    width: 100% !important;
+    overflow: visible !important;
+  }
+}

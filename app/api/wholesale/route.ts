@@ -1,0 +1,105 @@
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDB } from "@/lib/mongoDB";
+import WholesaleRequest from "@/lib/models/WholesaleRequest";
+import { sendMail } from "@/lib/mailer";
+import { getWholesaleConfirmationTemplate } from "@/lib/email-templates";
+
+export async function POST(req: NextRequest) {
+  try {
+    await connectToDB();
+    
+    const body = await req.json();
+    
+    // Create new wholesale request
+    const wholesaleRequest = await WholesaleRequest.create(body);
+
+    // Prepare email contents
+    const adminEmail = "flythrow850@gmail.com";
+    const subjectAdmin = `New wholesale request from ${body.contactName || body.email}`;
+    const htmlAdmin = `
+      <h2>New Wholesale Request</h2>
+      <p><strong>Contact:</strong> ${body.contactName}</p>
+      <p><strong>Email:</strong> ${body.email}</p>
+      <p><strong>Phone:</strong> ${body.phone}</p>
+      <p><strong>Address:</strong> ${body.address}, ${body.city}, ${body.postalCode}, ${body.country}</p>
+      <h3>Products</h3>
+      <pre>${JSON.stringify(body.products || [], null, 2)}</pre>
+      <p>Request ID: ${wholesaleRequest._id}</p>
+    `;
+
+    // Send admin notification (fire-and-forget but log errors)
+    sendMail(adminEmail, subjectAdmin, htmlAdmin).catch((err) => {
+      console.error("Failed to send admin email:", err);
+    });
+
+    // Send confirmation to user (branded template)
+    if (body.email) {
+      const subjectUser = `We received your wholesale request – #${wholesaleRequest._id.toString().slice(-6).toUpperCase()}`;
+      const htmlUser = getWholesaleConfirmationTemplate(wholesaleRequest);
+      sendMail(body.email, subjectUser, htmlUser).catch((err) => {
+        console.error("Failed to send confirmation email to user:", err);
+      });
+    }
+    
+    return NextResponse.json(
+      { 
+        message: "Wholesale request submitted successfully", 
+        id: wholesaleRequest._id 
+      },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    console.error("Error submitting wholesale request:", error);
+    return NextResponse.json(
+      { error: "Failed to submit wholesale request" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    await connectToDB();
+    
+    const { searchParams } = new URL(req.url);
+    const status = searchParams.get("status");
+    const search = searchParams.get("search")?.trim();
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "10");
+    const skip = (page - 1) * limit;
+
+    const query: Record<string, unknown> = {};
+    if (status && status !== "all") {
+      query.status = status;
+    }
+    if (search) {
+      const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      query.$or = [
+        { contactName: regex },
+        { email: regex },
+        { phone: regex },
+      ];
+    }
+
+    const wholesaleRequests = await WholesaleRequest.find(query)
+      .populate("products.productId")
+      .sort({ submittedAt: -1 })
+      .skip(skip)
+      .limit(limit);
+    
+    const total = await WholesaleRequest.countDocuments(query);
+    
+    return NextResponse.json({
+      wholesaleRequests,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (error: any) {
+    console.error("Error fetching wholesale requests:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch wholesale requests" },
+      { status: 500 }
+    );
+  }
+}
