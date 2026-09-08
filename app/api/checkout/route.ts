@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 
+import { tenantStoreUrl } from "@/lib/platform/tenants";
 // ✅ Ensure Node runtime (Stripe SDK can't run on Edge)
 export const runtime = "nodejs";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: corsHeaders });
+export async function OPTIONS(req: NextRequest) {
+  return await withCors(req, new NextResponse(null, { status: 204 }));
 }
 
 // Types for both regular cart items and custom products
@@ -93,6 +89,9 @@ function customProductToUnitAmount(customProduct: CustomProduct) {
 
 export async function POST(req: NextRequest) {
   try {
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
     const body = await req.json().catch(() => ({}));
     const {
       cartItems = [],
@@ -101,7 +100,7 @@ export async function POST(req: NextRequest) {
       subscriptionItems = [],
     }: CheckoutBody = body;
 
-    const storeBase = process.env.ECOMMERCE_STORE_URL;
+    const storeBase = tenantStoreUrl(ctx.tenant);
     if (!storeBase) {
       console.error("ECOMMERCE_STORE_URL is not set");
       return new NextResponse("Server misconfiguration", { status: 500 });
@@ -122,12 +121,13 @@ export async function POST(req: NextRequest) {
               }));
 
       if (items.length === 0) {
-        // Fallback: env default Pantry Club price
-        const defaultPrice = process.env.STRIPE_PANTRY_CLUB_PRICE_ID;
+        // Fallback: this store's configured Pantry Club price.
+        const storeSettings = await ctx.models.Setting.findOne().lean<{ pantryClubPriceId?: string } | null>();
+        const defaultPrice = storeSettings?.pantryClubPriceId;
         if (!defaultPrice) {
           return new NextResponse(
-            "No subscription price configured. Set stripePriceId on a product or STRIPE_PANTRY_CLUB_PRICE_ID.",
-            { status: 400, headers: corsHeaders }
+            "No subscription price configured. Set stripePriceId on a product, or the Pantry Club price in Settings.",
+            { status: 400 }
           );
         }
         items.push({ stripePriceId: defaultPrice, quantity: 1, title: "Pantry Club" });
@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return NextResponse.json(session, { headers: corsHeaders });
+      return withCors(req, NextResponse.json(session));
     }
 
     // Validate we have either cart items or a custom product
@@ -262,7 +262,7 @@ export async function POST(req: NextRequest) {
 
     const session = await stripe.checkout.sessions.create(sessionConfig);
 
-    return NextResponse.json(session, { headers: corsHeaders });
+    return withCors(req, NextResponse.json(session));
   } catch (err: any) {
     console.error("[checkout_POST]", {
       message: err?.message,
@@ -273,9 +273,9 @@ export async function POST(req: NextRequest) {
 
     // Return specific error for custom product price validation
     if (err.message?.includes("Custom product price must be at least")) {
-      return new NextResponse(err.message, { status: 400, headers: corsHeaders });
+      return withCors(req, new NextResponse(err.message, { status: 400 }));
     }
 
-    return new NextResponse("Internal Server Error", { status: 500, headers: corsHeaders });
+    return withCors(req, new NextResponse("Internal Server Error", { status: 500 }));
   }
 }

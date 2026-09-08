@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import WholesaleRequest from "@/lib/models/WholesaleRequest";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import mongoose from "mongoose";
 
 const OBJECT_ID_LEN = 24;
@@ -14,7 +13,9 @@ function isValidObjectId(str: string): boolean {
 export async function GET(req: NextRequest, props: { params: Promise<{ requestId: string }> }) {
   const params = await props.params;
   try {
-    await connectToDB();
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
 
     const requestIdRaw = typeof params.requestId === "string" ? params.requestId : String(params.requestId);
     const requestId = requestIdRaw.replace(/^#/, "").trim();

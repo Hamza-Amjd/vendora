@@ -1,11 +1,8 @@
-import Customer from "../models/Customer";
-import Order from "../models/Order";
-import WholesaleRequest from "../models/WholesaleRequest";
-import Product from "../models/Product";
-import { connectToDB } from "../mongoDB"
+import { requireSessionModels } from "../session-server";
 
 export const getTotalSales = async () => {
-  await connectToDB();
+  const scope = await requireSessionModels();
+  const { Customer, Order, WholesaleRequest, Product } = scope.models;
   const orders = await Order.find()
   const totalOrders = orders.length;
   const totalRevenue = orders.reduce((acc, order) => acc + order.totalAmount, 0)
@@ -13,33 +10,38 @@ export const getTotalSales = async () => {
 }
 
 export const getTotalCustomers = async () => {
-  await connectToDB();
+  const scope = await requireSessionModels();
+  const { Customer, Order, WholesaleRequest, Product } = scope.models;
   const customers = await Customer.find()
   const totalCustomers = customers.length
   return totalCustomers
 }
 
 export const getTotalWholesaleRequests = async () => {
-  await connectToDB();
+  const scope = await requireSessionModels();
+  const { Customer, Order, WholesaleRequest, Product } = scope.models;
   const wholesaleRequests = await WholesaleRequest.find()
   const totalWholesaleRequests = wholesaleRequests.length
   return totalWholesaleRequests
 }
 
 export const getPendingWholesaleRequests = async () => {
-  await connectToDB();
+  const scope = await requireSessionModels();
+  const { Customer, Order, WholesaleRequest, Product } = scope.models;
   const pendingRequests = await WholesaleRequest.find({ status: "pending" })
   return pendingRequests.length
 }
 
 export const getProducts = async () => {
-  await connectToDB();
+  const scope = await requireSessionModels();
+  const { Customer, Order, WholesaleRequest, Product } = scope.models;
   const products = await Product.find().select('_id title wholesalePrice');
   return products;
 }
 
 export const getSalesPerMonth = async () => {
-  await connectToDB()
+  const scope = await requireSessionModels();
+  const { Customer, Order, WholesaleRequest, Product } = scope.models;
   const orders = await Order.find()
 
   const salesPerMonth = orders.reduce((acc, order) => {

@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import WholesaleRequest from "@/lib/models/WholesaleRequest";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getWholesaleStatusUpdateTemplate } from "@/lib/email-templates";
 import { sendMail } from "@/lib/mailer";
 
 export async function GET(req: NextRequest, props: { params: Promise<{ requestId: string }> }) {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
     
     const wholesaleRequest = await WholesaleRequest.findById(params.requestId)
       .populate("products.productId");
@@ -34,7 +38,11 @@ const STATUS_EMAIL_TRIGGERS = ["reviewed", "approved", "rejected", "completed"];
 export async function PUT(req: NextRequest, props: { params: Promise<{ requestId: string }> }) {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
 
     const body = await req.json();
     const newStatus = body.status;
@@ -92,7 +100,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ requestId
           newStatus,
           body.adminNotes
         );
-        await sendMail(wholesaleRequest.email, subject, html);
+        await sendMail(ctx.tenant, wholesaleRequest.email, subject, html);
       } catch (emailErr) {
         console.error("Failed to send wholesale status update email:", emailErr);
       }
@@ -111,7 +119,11 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ requestId
 export async function DELETE(req: NextRequest, props: { params: Promise<{ requestId: string }> }) {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
     
     const wholesaleRequest = await WholesaleRequest.findByIdAndDelete(params.requestId);
     

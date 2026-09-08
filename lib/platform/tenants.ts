@@ -110,17 +110,44 @@ export function getTenantSecrets(tenant: TenantDoc): TenantSecrets {
   };
 }
 
+export const DEFAULT_BRANDING = {
+  displayName: "",
+  logoUrl: "",
+  faviconUrl: "",
+  primaryColor: "#0f172a",
+};
+
+export const DEFAULT_FEATURES: Record<string, boolean> = {
+  wholesale: true,
+  pantryClub: true,
+  subscriptions: true,
+  leads: true,
+  coupons: true,
+  mixAndMatch: true,
+  bundles: true,
+};
+
+/** Tenants inserted via the seed script may omit nested objects; never return undefined. */
+export function tenantBranding(tenant: TenantDoc) {
+  return {
+    displayName: tenant.branding?.displayName || tenant.name || "",
+    logoUrl: tenant.branding?.logoUrl || "",
+    faviconUrl: tenant.branding?.faviconUrl || "",
+    primaryColor: tenant.branding?.primaryColor || DEFAULT_BRANDING.primaryColor,
+  };
+}
+
 /** Branding is safe to expose to an authenticated admin UI or a storefront. */
 export function publicTenantInfo(tenant: TenantDoc) {
   return {
     slug: tenant.slug,
     name: tenant.name,
-    branding: tenant.branding,
+    branding: tenantBranding(tenant),
     storeUrl: tenantStoreUrl(tenant),
     cloudinary: { cloudName: tenantCloudinary(tenant).cloudName || "" },
     environment: environmentName(),
-    features: tenant.features,
-    productFields: tenant.productFields,
+    features: { ...DEFAULT_FEATURES, ...tenant.features },
+    productFields: tenant.productFields || [],
   };
 }
 

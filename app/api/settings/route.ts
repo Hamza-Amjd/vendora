@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import Setting from "@/lib/models/Setting";
-
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const GET = async (req: NextRequest) => {
     try {
-        await connectToDB();
+        const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Setting } = ctx.models;
 
         let settings = await Setting.findOne();
 
@@ -31,7 +32,11 @@ export const GET = async (req: NextRequest) => {
 
 export const POST = async (req: NextRequest) => {
     try {
-        await connectToDB();
+        const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Setting } = ctx.models;
 
         const {
             bannerMessage,

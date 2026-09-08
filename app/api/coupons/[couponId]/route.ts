@@ -1,6 +1,6 @@
-import SavedCoupon from "@/lib/models/SavedCoupon";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import mongoose from "mongoose";
 
 type CouponDoc = {
@@ -12,10 +12,14 @@ type CouponDoc = {
   updatedAt?: Date;
 };
 
-export const GET = async (_req: Request, props: { params: Promise<{ couponId: string }> }) => {
+export const GET = async (req: NextRequest, props: { params: Promise<{ couponId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { SavedCoupon } = ctx.models;
     if (!mongoose.Types.ObjectId.isValid(params.couponId)) {
       return NextResponse.json({ error: "Invalid coupon ID" }, { status: 400 });
     }
@@ -40,7 +44,11 @@ export const GET = async (_req: Request, props: { params: Promise<{ couponId: st
 export const PATCH = async (req: NextRequest, props: { params: Promise<{ couponId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { SavedCoupon } = ctx.models;
     if (!mongoose.Types.ObjectId.isValid(params.couponId)) {
       return NextResponse.json({ error: "Invalid coupon ID" }, { status: 400 });
     }
@@ -75,10 +83,14 @@ export const PATCH = async (req: NextRequest, props: { params: Promise<{ couponI
   }
 };
 
-export const DELETE = async (_req: Request, props: { params: Promise<{ couponId: string }> }) => {
+export const DELETE = async (req: NextRequest, props: { params: Promise<{ couponId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { SavedCoupon } = ctx.models;
     if (!mongoose.Types.ObjectId.isValid(params.couponId)) {
       return NextResponse.json({ error: "Invalid coupon ID" }, { status: 400 });
     }

@@ -1,10 +1,14 @@
-import SavedCoupon from "@/lib/models/SavedCoupon";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
-export const GET = async () => {
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+export const GET = async (req: NextRequest) => {
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { SavedCoupon } = ctx.models;
     const coupons = await SavedCoupon.find().sort({ updatedAt: "desc" }).lean();
     const list = coupons.map((c) => ({
       _id: c._id?.toString(),
@@ -23,7 +27,11 @@ export const GET = async () => {
 
 export const POST = async (req: NextRequest) => {
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { SavedCoupon } = ctx.models;
     const body = await req.json();
     const { title, description, code } = body;
     if (!title || typeof code !== "string" || !code.trim()) {

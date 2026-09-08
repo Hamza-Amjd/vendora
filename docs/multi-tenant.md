@@ -233,6 +233,54 @@ to, and whether Stripe/SMTP/Cloudinary are configured - without ever returning a
 secret value. In production you want `"environment": "production"` and
 `resolvedDb` equal to `productionDb`.
 
+## Authorization
+
+The proxy deliberately lets `/api` through so storefronts can reach it, so
+**every route states its own access rule**. Before this migration only 2 of 40
+did, which meant `POST /api/products`, `/api/settings` and `/api/seed` were
+open to anyone.
+
+- **Admin-only** (35 handlers): `requireAdmin(req)` from `lib/api-auth.ts`.
+- **Public** (the storefront surface): derived from what the storefront actually
+  calls, not from what happened to be reachable.
+- **Mixed** (`orders/[orderId]` POST, `subscriptions/[id]` POST): one endpoint
+  serves both a shopper attaching a payment screenshot and an admin changing
+  status. `filterFieldsForCaller()` lets an unauthenticated caller write only
+  `paymentProofUrl`; anything else returns 403. Previously a customer could mark
+  their own order paid.
+
+Stripe webhooks authenticate by signature, per store: each tenant registers
+`/api/t/<slug>/webhooks` and the signature is verified with **that store's**
+signing secret.
+
+## Per-tenant services
+
+Module-level singletons are gone - the first store to warm an instance would
+otherwise own every subsequent charge and every outbound email.
+
+| Service | Accessor |
+|---|---|
+| Stripe | `getStripe(tenant)` / `tryGetStripe(tenant)` |
+| Mail | `sendMail(tenant, to, subject, html, text?)` |
+
+Email templates no longer read `ECOMMERCE_STORE_URL` or `ADMIN_DASHBOARD_URL`
+from the environment. They emit `{{STORE_URL}}` and `{{ADMIN_URL}}`
+placeholders, and `sendMail` substitutes them from the tenant it is given - so a
+client's order emails link to *their* storefront.
+
+## Managing a store from the dashboard
+
+**Settings → Store config** (`/settings/store`) edits everything that used to be
+an environment variable: name, logo, storefront URL, allowed origins, feature
+toggles, Cloudinary, and the Stripe/SMTP credentials.
+
+Credentials are write-only in the UI. Existing values are never sent to the
+browser - a field shows only whether a secret is set plus its last four
+characters, and a blank field means "keep the current value" so a stray save
+cannot wipe a live Stripe key.
+
+The page also prints the exact `VITE_API_URL` and webhook URL for that store.
+
 ## Security notes
 
 - `.env` is gitignored here. It is committed in the old `truly-didas-admin`

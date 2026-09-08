@@ -2,16 +2,19 @@ import Link from 'next/link'
 import { DataTable } from '@/components/custom ui/DataTable'
 import { columns } from '@/components/customers/CustomerColumns'
 import { Button } from '@/components/ui/button'
-import Customer from '@/lib/models/Customer'
-import { connectToDB } from '@/lib/mongoDB'
 import DashboardPageFrame from '@/components/layout/DashboardPageFrame'
+import { getSessionModels } from '@/lib/session-server'
 
 const Customers = async () => {
-  await connectToDB()
+  const scope = await getSessionModels()
 
-  const customers = JSON.parse(
-    JSON.stringify(await Customer.find().sort({ totalSpent: -1, createdAt: "desc" }).lean())
-  )
+  const customers = scope
+    ? JSON.parse(
+        JSON.stringify(
+          await scope.models.Customer.find().sort({ totalSpent: -1, createdAt: "desc" }).lean()
+        )
+      )
+    : []
 
   return (
     <DashboardPageFrame

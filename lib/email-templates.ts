@@ -1,3 +1,9 @@
+/**
+ * Store-specific URLs are written as {{STORE_URL}} and {{ADMIN_URL}}
+ * placeholders rather than read from the environment: one deployment now
+ * serves every store, so there is no single correct value at module scope.
+ * sendMail() substitutes them from the tenant it is given.
+ */
 import { itemsSubtotal, resolveShippingAmount } from "@/lib/orderTotals";
 
 const moneyBreakdown = (order: any) => ({
@@ -100,10 +106,10 @@ export const getOrderConfirmationTemplate = (order: any, customer: any) => {
 
         <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #eee; text-align: center;">
           <p style="font-size: 14px; color: #888;">
-            Have questions? Just reply to this email or visit our <a href="${process.env.ECOMMERCE_STORE_URL}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a>.
+            Have questions? Just reply to this email or visit our <a href="{{STORE_URL}}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a>.
           </p>
           <div style="margin-top: 20px;">
-            <a href="${process.env.ECOMMERCE_STORE_URL}" style="display: inline-block; background-color: #5D4037; color: #F5E6D3; padding: 12px 25px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px;">Continue Shopping</a>
+            <a href="{{STORE_URL}}" style="display: inline-block; background-color: #5D4037; color: #F5E6D3; padding: 12px 25px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px;">Continue Shopping</a>
           </div>
         </div>
       </div>
@@ -128,7 +134,7 @@ export const getAdminOrderAlertTemplate = (order: any, customer: any) => {
           <p style="margin: 5px 0;"><strong>Total Amount:</strong> $ ${order.totalAmount.toFixed(2)}</p>
         </div>
         <div style="text-align: center; margin-top: 30px;">
-          <a href="${process.env.ADMIN_DASHBOARD_URL}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order in Dashboard</a>
+          <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order in Dashboard</a>
         </div>
       </div>
     </div>
@@ -260,7 +266,7 @@ export const getPaymentProofUploadedTemplate = (order: any) => {
           </a>
         </div>
         <div style="text-align: center; margin-top: 30px;">
-          <a href="${process.env.ADMIN_DASHBOARD_URL}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Review Order</a>
+          <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Review Order</a>
         </div>
       </div>
     </div>
@@ -441,7 +447,7 @@ export const getWholesaleConfirmationTemplate = (request: any) => {
           <tbody>${productsHtml}</tbody>
         </table>
         <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #eee; text-align: center;">
-          <p style="font-size: 14px; color: #888;">Questions? Visit our <a href="${process.env.ECOMMERCE_STORE_URL || ""}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a> or reply to this email.</p>
+          <p style="font-size: 14px; color: #888;">Questions? Visit our <a href="{{STORE_URL}}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a> or reply to this email.</p>
         </div>
       </div>
       <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">&copy; ${new Date().getFullYear()} Truly Didas & Co. All rights reserved.</div>
@@ -450,7 +456,7 @@ export const getWholesaleConfirmationTemplate = (request: any) => {
 };
 
 export const getCouponSentTemplate = (customerName: string, code: string) => {
-  const storeUrl = process.env.ECOMMERCE_STORE_URL || "";
+  const storeUrl = "{{STORE_URL}}";
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: #5D4037; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
@@ -575,7 +581,7 @@ export const getWholesaleStatusUpdateTemplate = (
           </table>
         </div>
         <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid #eee; text-align: center;">
-          <p style="font-size: 14px; color: #888;">Questions? Reply to this email or visit our <a href="${process.env.ECOMMERCE_STORE_URL || ""}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a>.</p>
+          <p style="font-size: 14px; color: #888;">Questions? Reply to this email or visit our <a href="{{STORE_URL}}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a>.</p>
         </div>
       </div>
       <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">

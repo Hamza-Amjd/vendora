@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { sendMail } from "@/lib/mailer";
+import { getTenantSecrets } from "@/lib/platform/tenants";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
     try {
+        const { ctx, error } = await requireTenantContext(req);
+        if (error) return error;
         const body = await req.json();
         const { name, email, phone, subject, message } = body;
 
@@ -38,14 +42,14 @@ ${message}
 
         // Send email to admin (using the SMTP_USER as receiver/admin email)
         // You can change the 'to' address if you have a specific admin email env var
-        const adminEmail = process.env.SMTP_USER;
+        const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
 
         if (!adminEmail) {
-            console.error("SMTP_USER not defined");
+            console.error(`[contact] ${ctx.tenant.slug}: no SMTP user configured`);
             return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
         }
 
-        await sendMail(adminEmail, mailSubject, mailHtml, mailText);
+        await sendMail(ctx.tenant, adminEmail, mailSubject, mailHtml, mailText);
 
         return NextResponse.json({ success: true, message: "Message sent successfully" });
     } catch (error) {

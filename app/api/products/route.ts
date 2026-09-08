@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireAdmin } from "@/lib/api-auth";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { normalizeProductsForResponse } from "@/lib/normalizeProduct";
 
 export const POST = async (req: NextRequest) => {
   try {
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
     const { ctx, error } = await requireTenantContext(req);
     if (error) return error;
     const { Product, Collection } = ctx.models;

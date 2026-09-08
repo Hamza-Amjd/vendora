@@ -1,8 +1,4 @@
-import { connectToDB } from "../mongoDB";
-import Order from "../models/Order";
-import Customer from "../models/Customer";
-import Product from "../models/Product";
-import WholesaleRequest from "../models/WholesaleRequest";
+import { requireSessionModels } from "../session-server";
 import { subDays, startOfDay, endOfDay, startOfWeek } from "date-fns";
 
 const LOW_STOCK_THRESHOLD = 10;
@@ -83,7 +79,8 @@ export interface DashboardSummary {
 export async function getDashboardSummary(
   period: DashboardPeriod = "30"
 ): Promise<DashboardSummary> {
-  await connectToDB();
+  const scope = await requireSessionModels();
+  const { Order, Customer, Product, WholesaleRequest } = scope.models;
 
   const { start, end } = getPeriodRange(period);
   const prev = getPreviousPeriodRange(period);

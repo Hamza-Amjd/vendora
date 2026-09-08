@@ -1,16 +1,9 @@
-import Subscription from "@/lib/models/Subscription";
-import Setting from "@/lib/models/Setting";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
-const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-    return NextResponse.json({}, { headers: corsHeaders });
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import { getTenantSecrets, tenantStoreUrl } from "@/lib/platform/tenants";
+export async function OPTIONS(req: NextRequest) {
+    return withCors(req, new NextResponse(null, { status: 204 }));
 }
 
 export const POST = async (req: NextRequest) => {
@@ -21,7 +14,9 @@ export const POST = async (req: NextRequest) => {
             return new NextResponse("Not enough data to create membership", { status: 400 });
         }
 
-        await connectToDB();
+        const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Subscription, Setting } = ctx.models;
 
         const settings = await Setting.findOne();
 
@@ -40,7 +35,7 @@ export const POST = async (req: NextRequest) => {
         await newSubscription.save();
 
         try {
-            const storeUrl = process.env.ECOMMERCE_STORE_URL;
+            const storeUrl = tenantStoreUrl(ctx.tenant);
             const statusLink = storeUrl
                 ? new URL(`/pantry-club/status?subscription_id=${newSubscription._id}`, storeUrl).toString()
                 : undefined;
@@ -48,16 +43,14 @@ export const POST = async (req: NextRequest) => {
             const { getManualSubscriptionPlacedTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
             const { sendMail } = await import("@/lib/mailer");
 
-            await sendMail(
-                customerInfo.email,
+            await sendMail(ctx.tenant, customerInfo.email,
                 `Pantry Club Membership Received — Payment Instructions`,
                 getManualSubscriptionPlacedTemplate(newSubscription, settings?.manualPaymentInstructions || "", statusLink)
             );
 
-            const adminEmail = process.env.SMTP_USER;
+            const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
             if (adminEmail) {
-                await sendMail(
-                    adminEmail,
+                await sendMail(ctx.tenant, adminEmail,
                     `New manual Pantry Club signup — awaiting payment`,
                     getAdminOrderAlertTemplate(
                         { _id: newSubscription._id, totalAmount: newSubscription.planPrice },
@@ -69,7 +62,7 @@ export const POST = async (req: NextRequest) => {
             console.error("Failed to send manual subscription emails:", emailErr);
         }
 
-        return NextResponse.json(newSubscription, { status: 200, headers: corsHeaders });
+        return withCors(req, NextResponse.json(newSubscription, { status: 200 }));
     } catch (err) {
         console.log("[manual_subscription_POST]", err);
         return new NextResponse("Failed to create the membership", { status: 500 });

@@ -8,6 +8,7 @@ import {
   Folder,
   UserPlus,
   Settings,
+  Store,
   Repeat,
 } from "lucide-react";
 
@@ -70,6 +71,11 @@ export const navLinks = [
     icon: <Settings size={20}/>,
     label: "Settings",
   },
+  {
+    url: "/settings/store",
+    icon: <Store size={20}/>,
+    label: "Store config",
+  },
 ];
 
 export const navSections: { title: string; items: NavItem[] }[] = [
@@ -95,6 +101,6 @@ export const navSections: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "System",
-    items: [navLinks[9]],
+    items: [navLinks[9], navLinks[10]],
   },
 ];

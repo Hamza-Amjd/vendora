@@ -1,10 +1,14 @@
-import Customer from "@/lib/models/Customer";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const GET = async (req: NextRequest) => {
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Customer } = ctx.models;
 
     const { searchParams } = new URL(req.url);
     const filter = searchParams.get("filter") || "withOrders";

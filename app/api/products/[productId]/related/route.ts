@@ -1,12 +1,12 @@
-import Product from "@/lib/models/Product";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const GET = async (req: NextRequest, props: { params: Promise<{ productId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB()
-
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Product } = ctx.models;
     const product = await Product.findById(params.productId)
 
     if (!product) {

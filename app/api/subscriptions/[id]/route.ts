@@ -1,11 +1,14 @@
-import Subscription from "@/lib/models/Subscription";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { filterFieldsForCaller } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import { getTenantSecrets } from "@/lib/platform/tenants";
 export const GET = async (req: NextRequest, props: { params: Promise<{ id: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB();
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Subscription } = ctx.models;
 
     const subscription = await Subscription.findById(params.id);
 
@@ -23,8 +26,20 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ id: strin
 export const POST = async (req: NextRequest, props: { params: Promise<{ id: string }> }) => {
   const params = await props.params;
   try {
-    const { paymentStatus, paymentProofUrl } = await req.json();
-    await connectToDB();
+    const rawBody = await req.json();
+    const { data: body, rejected } = filterFieldsForCaller(req, rawBody, [
+      "paymentProofUrl",
+    ]);
+    if (rejected.length) {
+      return NextResponse.json(
+        { message: `Not allowed to set: ${rejected.join(", ")}` },
+        { status: 403 }
+      );
+    }
+    const { paymentStatus, paymentProofUrl } = body;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Subscription } = ctx.models;
 
     const subscription = await Subscription.findById(params.id);
     if (!subscription) {
@@ -42,12 +57,11 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ id: stri
 
     if (isNewPaymentProof) {
       try {
-        const adminEmail = process.env.SMTP_USER;
+        const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
         if (adminEmail) {
           const { getPaymentProofUploadedTemplate } = await import("@/lib/email-templates");
           const { sendMail } = await import("@/lib/mailer");
-          await sendMail(
-            adminEmail,
+          await sendMail(ctx.tenant, adminEmail,
             `Payment proof uploaded - Pantry Club #${subscription._id.toString().slice(-6).toUpperCase()}`,
             getPaymentProofUploadedTemplate({
               _id: subscription._id,

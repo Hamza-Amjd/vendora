@@ -1,8 +1,6 @@
-import Customer from "@/lib/models/Customer";
-import Order from "@/lib/models/Order";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const POST = async (req: NextRequest) => {
   try {
     const { cartItems, customerInfo,total,address } = await req.json();
@@ -29,9 +27,10 @@ export const POST = async (req: NextRequest) => {
         country: address?.address?.country,
         phone:address?.phone
       }
-      await connectToDB()
-
-      const newOrder = new Order({
+      const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Customer, Order } = ctx.models;
+    const newOrder = new Order({
         customerClerkId: customerInfo.clerkId,
         products: orderItems,
         shippingAddress,

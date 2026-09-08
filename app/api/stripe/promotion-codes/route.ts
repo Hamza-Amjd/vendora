@@ -1,10 +1,20 @@
-import { stripe } from "@/lib/stripe";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+
+import { requireAdmin } from "@/lib/api-auth";
+import { getStripe } from "@/lib/stripe";
+import { requireTenantContext } from "@/lib/tenant-context";
 
 export const runtime = "nodejs";
 
-export const GET = async () => {
+export const GET = async (req: NextRequest) => {
   try {
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
+
     const promotionCodes = await stripe.promotionCodes.list({
       active: true,
       limit: 100,

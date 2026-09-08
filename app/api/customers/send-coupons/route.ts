@@ -1,10 +1,9 @@
-import Customer from "@/lib/models/Customer";
-import SavedCoupon from "@/lib/models/SavedCoupon";
-import { connectToDB } from "@/lib/mongoDB";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 import { getCouponSentTemplate } from "@/lib/email-templates";
 import { sendMail } from "@/lib/mailer";
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import mongoose from "mongoose";
 
 export const runtime = "nodejs";
@@ -15,7 +14,12 @@ type SavedCouponDoc = { _id: unknown; title: string; description?: string; code:
 
 export const POST = async (req: NextRequest) => {
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
+    const { Customer, SavedCoupon } = ctx.models;
 
     const body = await req.json();
     const { customerIds, couponId, promotionCodeId } = body;
@@ -78,7 +82,7 @@ export const POST = async (req: NextRequest) => {
       }
       try {
         const html = getCouponSentTemplate(c.name || "Customer", code);
-        await sendMail(email, "Your exclusive promo code from Truly Didas", html);
+        await sendMail(ctx.tenant, email, "Your exclusive promo code from Truly Didas", html);
         sent.push(email);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Send failed";

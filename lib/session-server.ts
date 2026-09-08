@@ -5,6 +5,7 @@ import { environmentName } from "./platform/env";
 import { ALL_TENANTS } from "./platform/models";
 import { getTenantBySlug, publicTenantInfo } from "./platform/tenants";
 import { STORE_COOKIE } from "./tenant-context";
+import { forTenant } from "./tenant-db";
 
 export type CurrentSession = {
   username: string;
@@ -36,4 +37,30 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     environment: environmentName(),
     tenant: tenant ? publicTenantInfo(tenant) : null,
   };
+}
+
+/**
+ * Tenant-bound models for server components.
+ *
+ * The route-handler path uses `requireTenantContext(request)`; pages have no
+ * request object, so they resolve the tenant from the session cookie instead.
+ */
+export async function getSessionModels() {
+  const store = await cookies();
+  const session = readAdminSession(store.get(ADMIN_SESSION_COOKIE)?.value);
+  if (!session) return null;
+
+  const slug =
+    session.tid === ALL_TENANTS ? store.get(STORE_COOKIE)?.value || "" : session.tid;
+  if (!slug) return null;
+
+  const { tenant, models } = await forTenant(slug);
+  return { tenant, models, session };
+}
+
+/** Throwing variant of `getSessionModels`, for authenticated dashboard code. */
+export async function requireSessionModels() {
+  const scope = await getSessionModels();
+  if (!scope) throw new Error("No signed-in store for this request");
+  return scope;
 }

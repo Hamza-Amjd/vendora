@@ -1,11 +1,11 @@
-import Product from "@/lib/models/Product";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const POST = async (req: NextRequest) => {
   try {
-    await connectToDB()
-
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Product } = ctx.models;
     const {wishlist,searchHistory} = await req.json()
     
     console.log("Wishlist: ", wishlist);

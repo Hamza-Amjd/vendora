@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import Lead from "@/lib/models/Lead";
-import { stripe } from "@/lib/stripe";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import Stripe from "stripe";
+
+import { tryGetStripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
-
-async function createNewsletterPromoCode(email: string): Promise<string | null> {
+async function createNewsletterPromoCode(stripe: Stripe, email: string): Promise<string | null> {
   try {
     const coupon = await stripe.coupons.create({
       percent_off: 10,
@@ -44,22 +40,21 @@ async function createNewsletterPromoCode(email: string): Promise<string | null> 
 
 export const POST = async (req: NextRequest) => {
   try {
-    await connectToDB();
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Lead } = ctx.models;
     const { name, email, type } = await req.json();
 
     if (!email || !type) {
       return new NextResponse("Email and type are required", {
         status: 400,
-        headers: corsHeaders,
       });
     }
 
     const existingLead = await Lead.findOne({ email, type });
     if (existingLead) {
-      return NextResponse.json(
-        { message: "Lead already exists", couponCode: null },
-        { status: 200, headers: corsHeaders }
-      );
+      return withCors(req, NextResponse.json(
+        { message: "Lead already exists", couponCode: null }, { status: 200 }));
     }
 
     const newLead = await Lead.create({
@@ -74,36 +69,41 @@ export const POST = async (req: NextRequest) => {
       type === "newsletter_signup";
 
     if (isNewsletter) {
-      couponCode = await createNewsletterPromoCode(email);
+      const stripe = tryGetStripe(ctx.tenant);
+      if (stripe) {
+        couponCode = await createNewsletterPromoCode(stripe, email);
+      } else {
+        console.warn(`[leads] ${ctx.tenant.slug}: Stripe not configured, skipping coupon`);
+      }
     }
 
-    return NextResponse.json(
-      { ...newLead.toObject(), couponCode },
-      { status: 201, headers: corsHeaders }
-    );
+    return withCors(req, NextResponse.json(
+      { ...newLead.toObject(), couponCode }, { status: 201 }));
   } catch (err) {
     console.error("[leads_POST]", err);
     return new NextResponse("Internal Server Error", {
       status: 500,
-      headers: corsHeaders,
     });
   }
 };
 
-export const GET = async () => {
+export const GET = async (req: NextRequest) => {
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Lead } = ctx.models;
     const leads = await Lead.find().sort({ createdAt: -1 });
-    return NextResponse.json(leads, { status: 200, headers: corsHeaders });
+    return withCors(req, NextResponse.json(leads, { status: 200 }));
   } catch (err) {
     console.error("[leads_GET]", err);
     return new NextResponse("Internal Server Error", {
       status: 500,
-      headers: corsHeaders,
     });
   }
 };
 
-export const OPTIONS = async () => {
-  return new NextResponse(null, { status: 204, headers: corsHeaders });
+export const OPTIONS = async (req: NextRequest) => {
+  return await withCors(req, new NextResponse(null, { status: 204 }));
 };

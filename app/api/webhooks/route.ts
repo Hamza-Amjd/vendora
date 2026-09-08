@@ -1,14 +1,21 @@
-import Customer from "@/lib/models/Customer";
-import Order from "@/lib/models/Order";
-import Product from "@/lib/models/Product";
-import Subscription from "@/lib/models/Subscription";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from "@/lib/stripe";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import { getStripe } from "@/lib/stripe";
+import { getTenantSecrets } from "@/lib/platform/tenants";
 import mongoose from "mongoose";
 
 export const POST = async (req: NextRequest) => {
   try {
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
+    const { stripeWebhookSecret } = getTenantSecrets(ctx.tenant);
+
+    if (!stripeWebhookSecret) {
+      console.error(`[webhooks] ${ctx.tenant.slug}: no webhook secret configured`);
+      return new NextResponse("Webhook not configured", { status: 500 });
+    }
+
     const rawBody = await req.text();
     const signature = req.headers.get("Stripe-Signature") as string;
 
@@ -17,7 +24,7 @@ export const POST = async (req: NextRequest) => {
       event = stripe.webhooks.constructEvent(
         rawBody,
         signature,
-        process.env.STRIPE_WEBHOOK_SECRET!
+        stripeWebhookSecret
       );
     } catch (err: any) {
       console.error(`Webhook signature verification failed: ${err.message}`);
@@ -38,7 +45,10 @@ export const POST = async (req: NextRequest) => {
         });
 
         try {
-          await connectToDB();
+          const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
+    const { Customer, Order, Product, Subscription } = ctx.models;
           const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
           await Subscription.findOneAndUpdate(
             { stripeSubscriptionId: subscriptionId },
@@ -60,7 +70,10 @@ export const POST = async (req: NextRequest) => {
         return new NextResponse("Subscription recorded", { status: 200 });
       }
 
-      await connectToDB();
+      const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
+    const { Customer, Order, Product, Subscription } = ctx.models;
 
       // Expand line items to get full product data and metadata
       let retrieveSession;
@@ -255,18 +268,16 @@ export const POST = async (req: NextRequest) => {
 
         // To Customer
         if (customerInfo.email) {
-          await sendMail(
-            customerInfo.email,
+          await sendMail(ctx.tenant, customerInfo.email,
             `Order Confirmation #${newOrder._id.toString().slice(-6).toUpperCase()}`,
             getOrderConfirmationTemplate(newOrder, customerInfo)
           );
         }
 
         // To Admin
-        const adminEmail = process.env.SMTP_USER;
+        const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
         if (adminEmail) {
-          await sendMail(
-            adminEmail,
+          await sendMail(ctx.tenant, adminEmail,
             "🚀 New Order Received - Truly Didas",
             getAdminOrderAlertTemplate(newOrder, customerInfo)
           );
@@ -280,7 +291,10 @@ export const POST = async (req: NextRequest) => {
     if (event.type === "customer.subscription.deleted") {
       const subscription = event.data.object as any;
       try {
-        await connectToDB();
+        const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
+    const { Customer, Order, Product, Subscription } = ctx.models;
         await Subscription.findOneAndUpdate(
           { stripeSubscriptionId: subscription.id },
           { status: "canceled", canceledAt: new Date() }

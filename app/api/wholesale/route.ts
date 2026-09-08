@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import WholesaleRequest from "@/lib/models/WholesaleRequest";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { sendMail } from "@/lib/mailer";
 import { getWholesaleConfirmationTemplate } from "@/lib/email-templates";
 
 export async function POST(req: NextRequest) {
   try {
-    await connectToDB();
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
     
     const body = await req.json();
     
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
     `;
 
     // Send admin notification (fire-and-forget but log errors)
-    sendMail(adminEmail, subjectAdmin, htmlAdmin).catch((err) => {
+    sendMail(ctx.tenant, adminEmail, subjectAdmin, htmlAdmin).catch((err) => {
       console.error("Failed to send admin email:", err);
     });
 
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest) {
     if (body.email) {
       const subjectUser = `We received your wholesale request – #${wholesaleRequest._id.toString().slice(-6).toUpperCase()}`;
       const htmlUser = getWholesaleConfirmationTemplate(wholesaleRequest);
-      sendMail(body.email, subjectUser, htmlUser).catch((err) => {
+      sendMail(ctx.tenant, body.email, subjectUser, htmlUser).catch((err) => {
         console.error("Failed to send confirmation email to user:", err);
       });
     }
@@ -59,7 +61,11 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
     
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status");

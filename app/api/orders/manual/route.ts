@@ -1,18 +1,10 @@
-import Customer from "@/lib/models/Customer";
-import Order from "@/lib/models/Order";
-import Setting from "@/lib/models/Setting";
-import { connectToDB } from "@/lib/mongoDB";
 import { itemsSubtotal, roundMoney } from "@/lib/orderTotals";
 import { NextRequest, NextResponse } from "next/server";
 
-const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-    return NextResponse.json({}, { headers: corsHeaders });
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import { getTenantSecrets, tenantStoreUrl } from "@/lib/platform/tenants";
+export async function OPTIONS(req: NextRequest) {
+    return await withCors(req, new NextResponse(null, { status: 204 }));
 }
 
 export const POST = async (req: NextRequest) => {
@@ -23,7 +15,9 @@ export const POST = async (req: NextRequest) => {
             return new NextResponse("Not enough data to create order", { status: 400 });
         }
 
-        await connectToDB();
+        const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Customer, Order, Setting } = ctx.models;
 
         const orderItems = cartItems.map((item: any) => ({
             product: item._id || item.id,
@@ -76,7 +70,7 @@ export const POST = async (req: NextRequest) => {
         // for manual (e-transfer/bank) orders.
         try {
             const settings = await Setting.findOne();
-            const storeUrl = process.env.ECOMMERCE_STORE_URL;
+            const storeUrl = tenantStoreUrl(ctx.tenant);
             const orderLink = storeUrl
                 ? new URL(`/payment-success?method=manual&order_id=${newOrder._id}`, storeUrl).toString()
                 : undefined;
@@ -85,17 +79,15 @@ export const POST = async (req: NextRequest) => {
             const { sendMail } = await import("@/lib/mailer");
 
             if (customerInfo.email) {
-                await sendMail(
-                    customerInfo.email,
+                await sendMail(ctx.tenant, customerInfo.email,
                     `Order Received #${newOrder._id.toString().slice(-6).toUpperCase()} — Payment Instructions`,
                     getManualOrderPlacedTemplate(newOrder, settings?.manualPaymentInstructions || "", orderLink)
                 );
             }
 
-            const adminEmail = process.env.SMTP_USER;
+            const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
             if (adminEmail) {
-                await sendMail(
-                    adminEmail,
+                await sendMail(ctx.tenant, adminEmail,
                     `New manual order #${newOrder._id.toString().slice(-6).toUpperCase()} — awaiting payment`,
                     getAdminOrderAlertTemplate(newOrder, customerInfo)
                 );
@@ -104,7 +96,7 @@ export const POST = async (req: NextRequest) => {
             console.error("Failed to send manual order emails:", emailErr);
         }
 
-        return NextResponse.json(newOrder, { status: 200, headers: corsHeaders });
+        return withCors(req, NextResponse.json(newOrder, { status: 200 }));
     } catch (err) {
         console.log("[manual_order_POST]", err);
         return new NextResponse("Failed to create the order", { status: 500 });

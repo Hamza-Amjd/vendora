@@ -168,6 +168,14 @@ if (args["dev-db"] || devStoreUrl || args["dev-stripe-secret"] || args["dev-stri
 }
 
 const existing = await db.collection("tenants").findOne({ slug });
+if (!existing?.branding) {
+  tenantUpdate.branding = {
+    displayName: args.name || slug,
+    logoUrl: "",
+    faviconUrl: "",
+    primaryColor: "#0f172a",
+  };
+}
 await db.collection("tenants").updateOne(
   { slug },
   { $set: tenantUpdate, $setOnInsert: { createdAt: new Date() } },

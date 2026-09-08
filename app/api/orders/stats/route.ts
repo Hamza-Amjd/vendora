@@ -1,15 +1,19 @@
-import Order from "@/lib/models/Order";
 import { getSessionFromRequest, unauthorizedJson } from "@/lib/admin-auth";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export async function GET(req: NextRequest) {
   try {
     if (!getSessionFromRequest(req)) {
       return unauthorizedJson();
     }
 
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Order } = ctx.models;
 
     const [total, pending, processing, shipped, delivered, cancelled, returned, paid, paymentPending, refunded, failed] =
       await Promise.all([

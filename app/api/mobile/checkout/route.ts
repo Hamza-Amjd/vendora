@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-  return NextResponse.json({}, { headers: corsHeaders });
+export async function OPTIONS(req: NextRequest) {
+  return withCors(req, NextResponse.json({}));
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const stripe = getStripe(ctx.tenant);
     const { amount } = await req.json();
     // console.log("🚀 ~ POST ~ customer:", customer)
     // const ephemeralKey = await stripe.ephemeralKeys.create(
@@ -25,10 +23,10 @@ export async function POST(req: NextRequest) {
       payment_method_types: ["card"],
     })
 
-    return NextResponse.json({
+    return withCors(req, NextResponse.json({
       paymentIntent: paymentIntent.client_secret,
       // ephemeralKey: ephemeralKey.secret,
-    }, { headers: corsHeaders });
+    }));
   }
   catch (err) {
     console.log("[checkout_POST]", err);

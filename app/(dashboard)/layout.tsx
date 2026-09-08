@@ -30,13 +30,6 @@ export default async function DashboardLayout({
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#e5e7eb_1px,transparent_1px),linear-gradient(to_bottom,#e5e7eb_1px,transparent_1px)] bg-[size:24px_24px] opacity-30" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-200/40 via-white to-slate-100/50" />
 
-          {/* A full-width stripe makes a development session impossible to miss. */}
-          {environment === "development" ? (
-            <div className="relative z-30 bg-amber-400 py-1 text-center text-[11px] font-semibold uppercase tracking-wider text-amber-950">
-              Development environment &middot; changes do not affect the live store
-            </div>
-          ) : null}
-
           <div className="relative z-10 flex min-h-screen p-2 md:p-3">
             <Sidebar
               storeName={session?.tenant?.name}

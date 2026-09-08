@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import WholesaleRequest from "@/lib/models/WholesaleRequest";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getWholesaleConfirmationTemplate, getWholesaleStatusUpdateTemplate } from "@/lib/email-templates";
 import { sendMail } from "@/lib/mailer";
 
 export async function POST(req: NextRequest, props: { params: Promise<{ requestId: string }> }) {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { WholesaleRequest } = ctx.models;
 
     const requestId = params.requestId;
     const body = await req.json().catch(() => ({}));
@@ -34,7 +38,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ requestI
     if (type === "confirmation") {
       const subject = `We received your wholesale request – #${request._id.toString().slice(-6).toUpperCase()}`;
       const html = getWholesaleConfirmationTemplate(request);
-      await sendMail(request.email, subject, html);
+      await sendMail(ctx.tenant, request.email, subject, html);
     } else {
       const subject = `Wholesale request ${request.status} – #${request._id.toString().slice(-6).toUpperCase()}`;
       const html = getWholesaleStatusUpdateTemplate(
@@ -42,7 +46,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ requestI
         request.status,
         request.adminNotes
       );
-      await sendMail(request.email, subject, html);
+      await sendMail(ctx.tenant, request.email, subject, html);
     }
 
     return NextResponse.json({

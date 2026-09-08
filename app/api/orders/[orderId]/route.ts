@@ -1,9 +1,8 @@
-import Customer from "@/lib/models/Customer";
-import Order from "@/lib/models/Order";
-import Product from "@/lib/models/Product";
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
+import { filterFieldsForCaller } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import { getTenantSecrets } from "@/lib/platform/tenants";
 const isOrderId = (value: string) => /^[a-fA-F0-9]{24}$/.test(value);
 
 export const GET = async (req: NextRequest, props: { params: Promise<{ orderId: string }> }) => {
@@ -13,8 +12,9 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ orderId: 
       return NextResponse.json({ message: "Order Not Found" }, { status: 404 });
     }
 
-    await connectToDB()
-
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Customer, Order, Product } = ctx.models;
     const orderDetails = await Order.findById(params.orderId).populate({
       path: "products.product",
       model: Product
@@ -40,9 +40,20 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
       return NextResponse.json({ message: "Order Not Found" }, { status: 404 });
     }
 
-    const { status, paymentStatus, trackingInfo, reason, paymentProofUrl } = await req.json()
-    await connectToDB()
-
+    const rawBody = await req.json();
+    const { data: body, rejected } = filterFieldsForCaller(req, rawBody, [
+      "paymentProofUrl",
+    ]);
+    if (rejected.length) {
+      return NextResponse.json(
+        { message: `Not allowed to set: ${rejected.join(", ")}` },
+        { status: 403 }
+      );
+    }
+    const { status, paymentStatus, trackingInfo, reason, paymentProofUrl } = body;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Customer, Order, Product } = ctx.models;
     const order = await Order.findById(params.orderId).populate({
       path: "products.product",
       model: Product
@@ -68,12 +79,11 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
     // a manual/e-transfer order can sit unverified with nobody knowing to check it.
     if (isNewPaymentProof) {
       try {
-        const adminEmail = process.env.SMTP_USER;
+        const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
         if (adminEmail) {
           const { getPaymentProofUploadedTemplate } = await import("@/lib/email-templates");
           const { sendMail } = await import("@/lib/mailer");
-          await sendMail(
-            adminEmail,
+          await sendMail(ctx.tenant, adminEmail,
             `Payment proof uploaded - Order #${order._id.toString().slice(-6).toUpperCase()}`,
             getPaymentProofUploadedTemplate(order)
           );
@@ -93,8 +103,7 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
           const { getOrderUpdateTemplate } = await import("@/lib/email-templates");
           const { sendMail } = await import("@/lib/mailer");
 
-          await sendMail(
-            email,
+          await sendMail(ctx.tenant, email,
             `${status} Update - Order #${order._id.toString().slice(-6).toUpperCase()}`,
             getOrderUpdateTemplate(order, status, trackingInfo, reason)
           );

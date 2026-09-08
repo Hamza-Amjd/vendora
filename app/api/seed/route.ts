@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectToDB } from "@/lib/mongoDB";
-import Product from "@/lib/models/Product";
-
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 const productsToSeed = [
     {
         id: 1,
@@ -87,7 +86,11 @@ export async function GET(req: NextRequest) {
             return new NextResponse("Unauthorized", { status: 401 });
         }
 
-        await connectToDB();
+        const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Product } = ctx.models;
 
         // WARNING: This deletes all existing products to ensure a clean seed.
         // Comment this out if you want to append instead.

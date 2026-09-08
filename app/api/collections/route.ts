@@ -1,12 +1,14 @@
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
-import Collection from "@/lib/models/Collection";
-
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const POST = async (req: NextRequest) => {
   try {
-    await connectToDB()
-
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Collection } = ctx.models;
     const { title, description, image } = await req.json()
 
     const existingCollection = await Collection.findOne({ title })
@@ -36,8 +38,9 @@ export const POST = async (req: NextRequest) => {
 
 export const GET = async (req: NextRequest) => {
   try {
-    await connectToDB()
-
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Collection } = ctx.models;
     const collections = await Collection.find().sort({ createdAt: "desc" })
 
     return NextResponse.json(collections, { status: 200 })

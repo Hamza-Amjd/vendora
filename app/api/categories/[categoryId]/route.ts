@@ -1,13 +1,13 @@
-import { connectToDB } from "@/lib/mongoDB";
 import { NextRequest, NextResponse } from "next/server";
 
-import Category from "@/lib/models/Category";
-
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const GET = async (req: NextRequest, props: { params: Promise<{ categoryId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB()
-
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Category } = ctx.models;
     const category = await Category.findById(params.categoryId)
 
     if (!category) {
@@ -24,8 +24,11 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ categoryI
 export const POST = async (req: NextRequest, props: { params: Promise<{ categoryId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB()
-
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Category } = ctx.models;
     const { name, image } = await req.json()
 
     const category = await Category.findById(params.categoryId)
@@ -49,8 +52,11 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ category
 export const DELETE = async (req: NextRequest, props: { params: Promise<{ categoryId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB()
-
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Category } = ctx.models;
     const category = await Category.findById(params.categoryId)
 
     if (!category) {

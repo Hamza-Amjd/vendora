@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { connectToDB } from "@/lib/mongoDB";
-import Collection from "@/lib/models/Collection";
-import Product from "@/lib/models/Product";
-
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 export const GET = async (req: NextRequest, props: { params: Promise<{ collectionId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB();
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Collection, Product } = ctx.models;
 
     const collection = await Collection.findById(params.collectionId).populate({ path: "products", model: Product });
 
@@ -29,7 +29,11 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ collecti
   const params = await props.params;
   try {
 
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Collection, Product } = ctx.models;
 
     let collection = await Collection.findById(params.collectionId);
 
@@ -62,7 +66,11 @@ export const DELETE = async (req: NextRequest, props: { params: Promise<{ collec
   const params = await props.params;
   try {
 
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Collection, Product } = ctx.models;
 
     await Collection.findByIdAndDelete(params.collectionId);
 

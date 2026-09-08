@@ -1,8 +1,6 @@
-import Customer from "@/lib/models/Customer";
-import Order from "@/lib/models/Order";
-import Product from "@/lib/models/Product";
-import { connectToDB } from "@/lib/mongoDB";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/api-auth";
+import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import mongoose from "mongoose";
 
 type CustomerDoc = {
@@ -18,10 +16,14 @@ type CustomerDoc = {
   updatedAt?: Date;
 };
 
-export const GET = async (_req: Request, props: { params: Promise<{ customerId: string }> }) => {
+export const GET = async (req: NextRequest, props: { params: Promise<{ customerId: string }> }) => {
   const params = await props.params;
   try {
-    await connectToDB();
+    const auth = requireAdmin(req);
+    if (auth.error) return auth.error;
+    const { ctx, error } = await requireTenantContext(req);
+    if (error) return error;
+    const { Customer, Order, Product } = ctx.models;
 
     const { customerId } = params;
     if (!customerId || !mongoose.Types.ObjectId.isValid(customerId)) {
