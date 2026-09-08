@@ -15,6 +15,27 @@ export function proxy(request: NextRequest) {
   // parsed here - resolving it against the registry needs the database, which
   // must not run in the proxy.
   const tenantMatch = pathname.match(TENANT_API);
+
+  // Handle CORS preflight requests for API endpoints
+  if (request.method === "OPTIONS" && (tenantMatch || pathname.startsWith("/api/"))) {
+    const origin = request.headers.get("origin") || "*";
+    return new NextResponse(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With, Authorization, x-tenant",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin",
+      },
+    });
+  }
+
+  // Storefront API calls carry the store in the path. Rewrite to the existing
+  // route tree and pass the slug along as a request header. Only the slug is
+  // parsed here - resolving it against the registry needs the database, which
+  // must not run in the proxy.
   if (tenantMatch) {
     const [, slug, rest] = tenantMatch;
     const headers = new Headers(request.headers);
@@ -23,7 +44,16 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = `/api${rest}`;
 
-    return NextResponse.rewrite(url, { request: { headers } });
+    const response = NextResponse.rewrite(url, { request: { headers } });
+    const origin = request.headers.get("origin");
+    if (origin) {
+      response.headers.set("Access-Control-Allow-Origin", origin);
+      response.headers.set("Access-Control-Allow-Credentials", "true");
+      response.headers.set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+      response.headers.set("Access-Control-Allow-Headers", "Content-Type, Accept, X-Requested-With, Authorization, x-tenant");
+      response.headers.set("Vary", "Origin");
+    }
+    return response;
   }
 
   if (

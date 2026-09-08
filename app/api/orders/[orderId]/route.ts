@@ -9,11 +9,11 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ orderId: 
   const params = await props.params;
   try {
     if (!isOrderId(params.orderId)) {
-      return NextResponse.json({ message: "Order Not Found" }, { status: 404 });
+      return withCors(req, NextResponse.json({ message: "Order Not Found" }, { status: 404 }));
     }
 
     const { ctx, error } = await requireTenantContext(req);
-    if (error) return error;
+    if (error) return withCors(req, error);
     const { Customer, Order, Product } = ctx.models;
     const orderDetails = await Order.findById(params.orderId).populate({
       path: "products.product",
@@ -21,23 +21,26 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ orderId: 
     })
 
     if (!orderDetails) {
-      return new NextResponse(JSON.stringify({ message: "Order Not Found" }), { status: 404 })
+      return withCors(req, new NextResponse(JSON.stringify({ message: "Order Not Found" }), { status: 404 }));
     }
 
     const customer = await Customer.findOne({ email: orderDetails.customerEmail })
 
-    return NextResponse.json({ orderDetails, customer }, { status: 200 })
+    return withCors(req, NextResponse.json({ orderDetails, customer }, { status: 200 }));
   } catch (err) {
     console.log("[orderId_GET]", err)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return withCors(req, new NextResponse("Internal Server Error", { status: 500 }));
   }
 }
+
+export const OPTIONS = async (req: NextRequest) =>
+  withCors(req, new NextResponse(null, { status: 204 }));
 
 export const POST = async (req: NextRequest, props: { params: Promise<{ orderId: string }> }) => {
   const params = await props.params;
   try {
     if (!isOrderId(params.orderId)) {
-      return NextResponse.json({ message: "Order Not Found" }, { status: 404 });
+      return withCors(req, NextResponse.json({ message: "Order Not Found" }, { status: 404 }));
     }
 
     const rawBody = await req.json();
@@ -45,21 +48,21 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
       "paymentProofUrl",
     ]);
     if (rejected.length) {
-      return NextResponse.json(
+      return withCors(req, NextResponse.json(
         { message: `Not allowed to set: ${rejected.join(", ")}` },
         { status: 403 }
-      );
+      ));
     }
     const { status, paymentStatus, trackingInfo, reason, paymentProofUrl } = body;
     const { ctx, error } = await requireTenantContext(req);
-    if (error) return error;
+    if (error) return withCors(req, error);
     const { Customer, Order, Product } = ctx.models;
     const order = await Order.findById(params.orderId).populate({
       path: "products.product",
       model: Product
     })
     if (!order) {
-      return new NextResponse(JSON.stringify({ message: "Order Not Found" }), { status: 404 })
+      return withCors(req, new NextResponse(JSON.stringify({ message: "Order Not Found" }), { status: 404 }));
     }
 
     const oldStatus = order.status;
@@ -113,10 +116,10 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
       }
     }
 
-    return NextResponse.json(order, { status: 200 });
+    return withCors(req, NextResponse.json(order, { status: 200 }));
   } catch (err) {
     console.log("[orderId_POST]", err)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return withCors(req, new NextResponse("Internal Server Error", { status: 500 }));
   }
 }
 

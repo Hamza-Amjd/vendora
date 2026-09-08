@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getSessionFromRequest } from "./admin-auth";
 import { ALL_TENANTS, type TenantDoc } from "./platform/models";
+import { isDevelopment } from "./platform/env";
 import { getTenantAllowedOriginsForEnv, getTenantBySlug } from "./platform/tenants";
 import { forTenant, type TenantModels } from "./tenant-db";
 import type mongoose from "mongoose";
@@ -68,6 +69,25 @@ export async function requireTenantContext(
   return { ctx, error: null };
 }
 
+export function isAllowedOrigin(tenant: TenantDoc | null, origin: string | null): boolean {
+  if (!origin) return false;
+  const clean = origin.endsWith("/") ? origin.slice(0, -1) : origin;
+
+  // In development, allow all localhost and 127.0.0.1 origins on any port
+  if (isDevelopment() && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)) {
+    return true;
+  }
+
+  // Also check environment-level override
+  if (process.env.ECOMMERCE_STORE_URL) {
+    const envOrigin = process.env.ECOMMERCE_STORE_URL.replace(/\/$/, "");
+    if (envOrigin === clean) return true;
+  }
+
+  if (!tenant) return false;
+  return getTenantAllowedOriginsForEnv(tenant).includes(clean);
+}
+
 /**
  * CORS scoped to one tenant's storefront.
  *
@@ -78,13 +98,13 @@ export async function requireTenantContext(
 export function corsHeaders(tenant: TenantDoc | null, origin: string | null): Record<string, string> {
   const base: Record<string, string> = {
     "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With",
+    "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With, Authorization, x-tenant",
     Vary: "Origin",
   };
 
-  if (!tenant || !origin) return base;
+  if (!origin) return base;
 
-  const allowed = getTenantAllowedOriginsForEnv(tenant).includes(origin);
+  const allowed = isAllowedOrigin(tenant, origin);
   if (!allowed) return base;
 
   return {

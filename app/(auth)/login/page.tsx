@@ -78,7 +78,7 @@ const LoginForm = () => {
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100">
               <Lock className="h-6 w-6 text-slate-400" />
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">Sign in</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900">Sign in to Vendora</h1>
             <p className="mt-1 text-sm text-slate-500">Enter your credentials to continue</p>
           </div>
 

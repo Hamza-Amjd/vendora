@@ -8,10 +8,9 @@ import { getCurrentSession } from "@/lib/session-server";
 
 const inter = Inter({ subsets: ["latin"] });
 
-// Generic at the metadata level; the signed-in store is named in the sidebar.
 export const metadata: Metadata = {
-  title: "Store admin",
-  description: "Store management dashboard",
+  title: "Vendora | Store Management Dashboard",
+  description: "Vendora unified store management platform",
   robots: { index: false, follow: false },
 };
 

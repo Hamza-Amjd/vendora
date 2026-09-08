@@ -8,8 +8,8 @@ const inter = Inter({ subsets: ["latin"] });
 // Deliberately generic: nothing identifying is served to an unauthenticated
 // visitor. Store branding is only loaded after sign-in.
 export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Dashboard sign-in",
+  title: "Vendora | Sign in",
+  description: "Vendora dashboard sign-in",
   robots: { index: false, follow: false },
 };
 

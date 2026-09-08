@@ -54,7 +54,7 @@ const Sidebar = ({ storeName, logoUrl, environment = "production" }: SidebarProp
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900">
-                                    {storeName || "Store admin"}
+                                    {storeName || "Vendora"}
                                 </h1>
                                 <EnvironmentBadge environment={environment} />
                             </div>

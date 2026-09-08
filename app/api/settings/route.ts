@@ -23,20 +23,23 @@ export const GET = async (req: NextRequest) => {
             });
         }
 
-        return NextResponse.json(settings, { status: 200 });
+        return withCors(req, NextResponse.json(settings, { status: 200 }));
     } catch (err) {
         console.log("[settings_GET]", err);
-        return new NextResponse("Internal Error", { status: 500 });
+        return withCors(req, new NextResponse("Internal Error", { status: 500 }));
     }
 };
+
+export const OPTIONS = async (req: NextRequest) =>
+    withCors(req, new NextResponse(null, { status: 204 }));
 
 export const POST = async (req: NextRequest) => {
     try {
         const auth = requireAdmin(req);
-    if (auth.error) return auth.error;
-    const { ctx, error } = await requireTenantContext(req);
-    if (error) return error;
-    const { Setting } = ctx.models;
+        if (auth.error) return auth.error;
+        const { ctx, error } = await requireTenantContext(req);
+        if (error) return error;
+        const { Setting } = ctx.models;
 
         const {
             bannerMessage,
@@ -78,10 +81,10 @@ export const POST = async (req: NextRequest) => {
             });
         }
 
-        return NextResponse.json(settings, { status: 200 });
+        return withCors(req, NextResponse.json(settings, { status: 200 }));
     } catch (err) {
         console.log("[settings_POST]", err);
-        return new NextResponse("Internal Error", { status: 500 });
+        return withCors(req, new NextResponse("Internal Error", { status: 500 }));
     }
 };
 

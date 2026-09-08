@@ -17,19 +17,22 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ productId
     });
 
     if (!product) {
-      return new NextResponse(
+      return withCors(req, new NextResponse(
         JSON.stringify({ message: "Product not found" }),
         { status: 404 }
-      );
+      ));
     }
-    return new NextResponse(JSON.stringify(normalizeProductForResponse(product)), {
+    return withCors(req, new NextResponse(JSON.stringify(normalizeProductForResponse(product)), {
       status: 200
-    });
+    }));
   } catch (err) {
     console.log("[productId_GET]", err);
-    return new NextResponse("Internal error", { status: 500 });
+    return withCors(req, new NextResponse("Internal error", { status: 500 }));
   }
 };
+
+export const OPTIONS = async (req: NextRequest) =>
+  withCors(req, new NextResponse(null, { status: 204 }));
 
 export const POST = async (req: NextRequest, props: { params: Promise<{ productId: string }> }) => {
   const params = await props.params;
