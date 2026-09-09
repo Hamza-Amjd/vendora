@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, Loader2, Save } from "lucide-react";
+import Image from "next/image";
+import { CldUploadWidget } from "next-cloudinary";
+import { AlertCircle, Loader2, Save, Trash, UploadCloud } from "lucide-react";
 import toast from "react-hot-toast";
 
 import EnvImportEditor from "@/components/settings/EnvImportEditor";
@@ -17,6 +19,14 @@ type SecretState = { set: boolean; hint: string };
 const EMPTY_BRANDING = { displayName: "", logoUrl: "", faviconUrl: "", primaryColor: "#0f172a" };
 const EMPTY_CLOUDINARY = { cloudName: "", uploadPreset: "" };
 const EMPTY_DEV = { dbName: "", storeUrl: "" };
+
+function secureUrlFromUpload(result: unknown): string | undefined {
+  if (!result || typeof result !== "object") return undefined;
+  const info = (result as { info?: unknown }).info;
+  if (!info || typeof info !== "object") return undefined;
+  const url = (info as { secure_url?: unknown }).secure_url;
+  return typeof url === "string" && url.length > 0 ? url : undefined;
+}
 
 type TenantConfig = {
   slug: string;
@@ -176,15 +186,6 @@ const StoreSettingsClient = () => {
             <Input id="name" value={config.name} onChange={(e) => set({ name: e.target.value })} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="logo">Logo URL</Label>
-            <Input
-              id="logo"
-              value={config.branding.logoUrl}
-              placeholder="https://res.cloudinary.com/..."
-              onChange={(e) => set({ branding: { ...config.branding, logoUrl: e.target.value } })}
-            />
-          </div>
-          <div className="space-y-1.5">
             <Label htmlFor="storeUrl">Storefront URL</Label>
             <Input
               id="storeUrl"
@@ -193,7 +194,7 @@ const StoreSettingsClient = () => {
               onChange={(e) => set({ storeUrl: e.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="origins">Allowed origins</Label>
             <Input
               id="origins"
@@ -202,6 +203,77 @@ const StoreSettingsClient = () => {
               onChange={(e) => set({ allowedOrigins: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
             />
             <p className="text-[11px] text-slate-500">Only these origins may call this store&apos;s API.</p>
+          </div>
+
+          {/* Logo Field with Cloudinary Upload & Preview */}
+          <div className="space-y-2 sm:col-span-2 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="logo" className="text-sm font-semibold text-slate-800">Store Logo</Label>
+                <p className="text-[11px] text-slate-500">Appears on invoices, customer receipts, and email headers.</p>
+              </div>
+              <CldUploadWidget
+                uploadPreset={config.cloudinary.uploadPreset || "preset"}
+                options={{
+                  sources: ["local", "url", "camera"],
+                  multiple: false,
+                  maxFiles: 1,
+                }}
+                onSuccess={(result) => {
+                  const url = secureUrlFromUpload(result);
+                  if (url) {
+                    set({ branding: { ...config.branding, logoUrl: url } });
+                    toast.success("Logo uploaded successfully");
+                  }
+                }}
+                onQueuesEnd={(_result, { widget }) => {
+                  widget?.close();
+                }}
+              >
+                {({ open }) => (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!open}
+                    onClick={() => open()}
+                    className="cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs shadow-2xs h-8"
+                  >
+                    <UploadCloud className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
+                    Upload Logo
+                  </Button>
+                )}
+              </CldUploadWidget>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center mt-2">
+              {config.branding.logoUrl ? (
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shadow-2xs group">
+                  <Image
+                    src={config.branding.logoUrl}
+                    alt="Store logo preview"
+                    fill
+                    sizes="56px"
+                    className="object-contain p-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => set({ branding: { ...config.branding, logoUrl: "" } })}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-red-600 p-0.5 text-white hover:bg-red-700 cursor-pointer shadow-xs transition-colors"
+                    title="Remove logo"
+                  >
+                    <Trash className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : null}
+              <Input
+                id="logo"
+                value={config.branding.logoUrl}
+                placeholder="https://res.cloudinary.com/... or click Upload Logo"
+                onChange={(e) => set({ branding: { ...config.branding, logoUrl: e.target.value } })}
+                className="font-mono text-xs flex-1"
+              />
+            </div>
           </div>
         </div>
       </Section>

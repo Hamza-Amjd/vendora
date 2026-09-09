@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
-
+import { isDevelopment } from "@/lib/platform/env";
 import { tenantStoreUrl } from "@/lib/platform/tenants";
+
 // ✅ Ensure Node runtime (Stripe SDK can't run on Edge)
 export const runtime = "nodejs";
 
@@ -12,12 +13,12 @@ export async function OPTIONS(req: NextRequest) {
 
 // Types for both regular cart items and custom products
 type CartItem = {
-  _id: string;
+  _id?: string;
   id?: string;
   title: string;
   description?: string;
   media?: string[];
-  price: number;        // base price in CAD
+  price: number;
   discount?: number;    // percentage (e.g. 20 => 20%)
   quantity?: number;
   size?: { name?: string; priceChange?: number };
@@ -30,7 +31,7 @@ type CustomProduct = {
   productName: string;
   description: string;
   customizations?: string;
-  price: number;        // price in CAD (minimum $25)
+  price: number;
   email: string;
   customerName: string;
 };
@@ -47,6 +48,13 @@ type CheckoutBody = {
   customProduct?: CustomProduct;
   mode?: "payment" | "subscription";
   subscriptionItems?: SubscriptionItem[];
+  currency?: string;
+  pricing?: {
+    subtotal?: number;
+    shipping?: number;
+    tax?: number;
+    total?: number;
+  };
 };
 
 // Only allow https images (Stripe requirement)
@@ -61,7 +69,7 @@ const httpsImageOrUndefined = (arr?: string[]) => {
   }
 };
 
-function toUnitAmountCAD(item: CartItem) {
+function toUnitAmount(item: CartItem) {
   const base = Number(item.price ?? 0);
   const sizeAdj = Number(item.size?.priceChange ?? 0);
   const percent = Number(item.discount ?? 0);
@@ -80,11 +88,11 @@ function customProductToUnitAmount(customProduct: CustomProduct) {
 
   // Validate minimum price for custom products
   if (price < 25) {
-    throw new Error("Custom product price must be at least $25");
+    throw new Error("Custom product price must be at least 25");
   }
 
   const cents = Math.round(price * 100);
-  return Math.max(2500, cents); // Ensure minimum $25
+  return Math.max(2500, cents);
 }
 
 export async function POST(req: NextRequest) {
@@ -98,13 +106,38 @@ export async function POST(req: NextRequest) {
       customProduct,
       mode = "payment",
       subscriptionItems = [],
+      currency: requestedCurrency,
+      pricing,
     }: CheckoutBody = body;
 
-    const storeBase = tenantStoreUrl(ctx.tenant);
+    const origin = req.headers.get("origin");
+    const isDevLocalOrigin =
+      isDevelopment() &&
+      origin &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+    const storeBase = isDevLocalOrigin
+      ? origin
+      : tenantStoreUrl(ctx.tenant) || origin || "";
+
     if (!storeBase) {
       console.error("ECOMMERCE_STORE_URL is not set");
-      return new NextResponse("Server misconfiguration", { status: 500 });
+      return withCors(req, new NextResponse("Server misconfiguration", { status: 500 }));
     }
+
+    const currency = (
+      requestedCurrency ||
+      (ctx.tenant.slug === "sleepdreem" ||
+       ctx.tenant.storeUrl?.includes(".eu") ||
+       ctx.tenant.storeUrl?.includes(".de")
+        ? "eur"
+        : "cad")
+    ).toLowerCase();
+
+    const allowedCountries =
+      currency === "eur"
+        ? ["DE", "AT", "CH", "FR", "IT", "ES", "NL", "BE", "PL", "CZ", "DK", "SE", "NO", "FI", "GB", "US", "CA"]
+        : ["CA", "US"];
 
     // ——— Pantry Club / subscription checkout ———
     if (mode === "subscription") {
@@ -125,21 +158,24 @@ export async function POST(req: NextRequest) {
         const storeSettings = await ctx.models.Setting.findOne().lean<{ pantryClubPriceId?: string } | null>();
         const defaultPrice = storeSettings?.pantryClubPriceId;
         if (!defaultPrice) {
-          return new NextResponse(
-            "No subscription price configured. Set stripePriceId on a product, or the Pantry Club price in Settings.",
-            { status: 400 }
+          return withCors(
+            req,
+            new NextResponse(
+              "No subscription price configured. Set stripePriceId on a product, or the Pantry Club price in Settings.",
+              { status: 400 }
+            )
           );
         }
         items.push({ stripePriceId: defaultPrice, quantity: 1, title: "Pantry Club" });
       }
 
-      const session = await stripe.checkout.sessions.create({
+      const subscriptionConfig: any = {
         mode: "subscription",
         automatic_tax: { enabled: true },
         phone_number_collection: { enabled: true },
         billing_address_collection: "auto",
         shipping_address_collection: {
-          allowed_countries: ["CA", "US"],
+          allowed_countries: allowedCountries,
         },
         line_items: items.map((item) => ({
           price: item.stripePriceId,
@@ -152,14 +188,32 @@ export async function POST(req: NextRequest) {
           orderType: "subscription",
           source: "pantry_club",
         },
-      });
+      };
+
+      let session;
+      try {
+        session = await stripe.checkout.sessions.create(subscriptionConfig);
+      } catch (createErr: any) {
+        if (
+          subscriptionConfig.automatic_tax?.enabled &&
+          (createErr?.message?.includes("automatic tax") ||
+           createErr?.message?.includes("head office") ||
+           createErr?.message?.includes("tax"))
+        ) {
+          console.warn("[checkout_POST] Automatic tax failed; retrying without automatic tax:", createErr.message);
+          delete subscriptionConfig.automatic_tax;
+          session = await stripe.checkout.sessions.create(subscriptionConfig);
+        } else {
+          throw createErr;
+        }
+      }
 
       return withCors(req, NextResponse.json(session));
     }
 
     // Validate we have either cart items or a custom product
     if (cartItems.length === 0 && !customProduct) {
-      return new NextResponse("Not enough data to checkout", { status: 400 });
+      return withCors(req, new NextResponse("Not enough data to checkout", { status: 400 }));
     }
 
     // Build absolute URLs - different success pages for custom vs regular orders
@@ -179,7 +233,7 @@ export async function POST(req: NextRequest) {
 
       line_items = [{
         price_data: {
-          currency: "cad",
+          currency,
           product_data: {
             name: `Custom: ${customProduct.productName}`,
             description: customProduct.description,
@@ -200,7 +254,7 @@ export async function POST(req: NextRequest) {
       // Handle regular cart items
       line_items = cartItems.map((item) => ({
         price_data: {
-          currency: "cad",
+          currency,
           product_data: {
             name: item.title ?? "Item",
             images: httpsImageOrUndefined(item.media),
@@ -211,7 +265,7 @@ export async function POST(req: NextRequest) {
               ...(item.color ? { color: String(item.color) } : {}),
             },
           },
-          unit_amount: toUnitAmountCAD(item),
+          unit_amount: toUnitAmount(item),
         },
         quantity: Math.max(1, Number(item.quantity ?? 1)),
       }));
@@ -225,7 +279,7 @@ export async function POST(req: NextRequest) {
       phone_number_collection: { enabled: true },
       billing_address_collection: "auto",
       shipping_address_collection: {
-        allowed_countries: ["CA", "US"],
+        allowed_countries: allowedCountries,
       },
       line_items,
       allow_promotion_codes: true,
@@ -243,14 +297,27 @@ export async function POST(req: NextRequest) {
       },
     };
 
-    // Add shipping options only for regular orders for now (as per existing logic)
+    // Add shipping options only for regular orders
     if (!customProduct) {
+      const shippingAmount = Math.max(
+        0,
+        Math.round(Number(pricing?.shipping ?? (currency === "eur" ? 0 : 5.99)) * 100)
+      );
+      const shippingName =
+        shippingAmount === 0
+          ? currency === "eur"
+            ? "Kostenloser Versand"
+            : "Free Shipping"
+          : currency === "eur"
+          ? "Standardversand"
+          : "Standard Shipping";
+
       sessionConfig.shipping_options = [
         {
           shipping_rate_data: {
-            display_name: "Standard Shipping (Canada)",
+            display_name: shippingName,
             type: "fixed_amount",
-            fixed_amount: { amount: 599, currency: "cad" },
+            fixed_amount: { amount: shippingAmount, currency },
             delivery_estimate: {
               minimum: { unit: "business_day", value: 2 },
               maximum: { unit: "business_day", value: 7 },
@@ -260,7 +327,23 @@ export async function POST(req: NextRequest) {
       ];
     }
 
-    const session = await stripe.checkout.sessions.create(sessionConfig);
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create(sessionConfig);
+    } catch (createErr: any) {
+      if (
+        sessionConfig.automatic_tax?.enabled &&
+        (createErr?.message?.includes("automatic tax") ||
+         createErr?.message?.includes("head office") ||
+         createErr?.message?.includes("tax"))
+      ) {
+        console.warn("[checkout_POST] Automatic tax failed; retrying without automatic tax:", createErr.message);
+        delete sessionConfig.automatic_tax;
+        session = await stripe.checkout.sessions.create(sessionConfig);
+      } else {
+        throw createErr;
+      }
+    }
 
     return withCors(req, NextResponse.json(session));
   } catch (err: any) {
@@ -276,6 +359,12 @@ export async function POST(req: NextRequest) {
       return withCors(req, new NextResponse(err.message, { status: 400 }));
     }
 
-    return withCors(req, new NextResponse("Internal Server Error", { status: 500 }));
+    return withCors(
+      req,
+      NextResponse.json(
+        { error: err?.message || "Internal Server Error", detail: err },
+        { status: 500 }
+      )
+    );
   }
 }

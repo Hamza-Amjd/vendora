@@ -97,7 +97,9 @@ export type TenantSecrets = {
  * of quietly charging a live card or mailing from the real SMTP account.
  */
 export function getTenantSecrets(tenant: TenantDoc): TenantSecrets {
-  const source = (isDevelopment() ? tenant.dev?.secrets : tenant.secrets) || {};
+  const devSecrets = tenant.dev?.secrets as Record<string, unknown> | undefined;
+  const hasDevSecret = devSecrets && Object.values(devSecrets).some((v) => typeof v === "string" && v.length > 0);
+  const source = (isDevelopment() ? (hasDevSecret ? devSecrets : tenant.secrets) : tenant.secrets) || {};
   const s = source as Record<string, unknown>;
   return {
     stripeSecretKey: maybeDecrypt(s.stripeSecretKey),

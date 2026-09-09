@@ -98,11 +98,22 @@ export async function PATCH(request: NextRequest) {
   const update: Record<string, unknown> = { updatedAt: new Date() };
 
   if (typeof body.name === "string" && body.name.trim()) update.name = body.name.trim();
-  if (typeof body.storeUrl === "string") update.storeUrl = body.storeUrl.trim();
+  const isDev = isDevelopment();
+  if (typeof body.storeUrl === "string") {
+    const trimmedUrl = body.storeUrl.trim();
+    update.storeUrl = trimmedUrl;
+    if (isDev && trimmedUrl) {
+      update["dev.storeUrl"] = trimmedUrl;
+    }
+  }
   if (Array.isArray(body.allowedOrigins)) {
-    update.allowedOrigins = body.allowedOrigins
+    const cleanedOrigins = body.allowedOrigins
       .filter((o: unknown): o is string => typeof o === "string" && o.trim().length > 0)
       .map((o: string) => o.trim().replace(/\/$/, ""));
+    update.allowedOrigins = cleanedOrigins;
+    if (isDev && cleanedOrigins.length) {
+      update["dev.allowedOrigins"] = cleanedOrigins;
+    }
   }
   if (body.branding && typeof body.branding === "object") {
     update.branding = {
@@ -128,9 +139,11 @@ export async function PATCH(request: NextRequest) {
   // explicit via the __clear__ sentinel so a blank form field cannot silently
   // wipe a live Stripe key.
   if (body.secrets && typeof body.secrets === "object") {
-    const nextSecrets: Record<string, string> = {
-      ...(tenant.secrets as unknown as Record<string, string>),
+    const currentSecrets = {
+      ...((tenant.secrets as unknown as Record<string, string>) || {}),
+      ...(isDev ? ((tenant.dev?.secrets as unknown as Record<string, string>) || {}) : {}),
     };
+    const nextSecrets: Record<string, string> = { ...currentSecrets };
     let touched = false;
     for (const field of SECRET_FIELDS) {
       const value = body.secrets[field];
@@ -138,7 +151,12 @@ export async function PATCH(request: NextRequest) {
       nextSecrets[field] = value === "__clear__" ? "" : encryptSecret(value);
       touched = true;
     }
-    if (touched) update.secrets = nextSecrets;
+    if (touched) {
+      update.secrets = nextSecrets;
+      if (isDev) {
+        update["dev.secrets"] = nextSecrets;
+      }
+    }
   }
 
   const { Tenant } = await platformModels();
