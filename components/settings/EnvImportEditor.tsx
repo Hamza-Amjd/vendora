@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ClipboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import {
   Check,
   ClipboardPaste,
@@ -9,18 +9,30 @@ import {
   EyeOff,
   FileCode2,
   FileUp,
+  KeyRound,
   List,
+  Loader2,
   Lock,
   Pencil,
   Shield,
   ShieldCheck,
   SquareTerminal,
+  Unlock,
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CLOUDINARY_ALIASES,
@@ -75,9 +87,80 @@ const EnvImportEditor = ({
   const [visibleSecrets, setVisibleSecrets] = useState<Record<string, boolean>>({});
   const [editingFields, setEditingFields] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [revealedSecrets, setRevealedSecrets] = useState<Record<string, string> | null>(null);
+  const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
+  const [unlockPassword, setUnlockPassword] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState("");
+  const relockTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const preview = raw.trim() ? importFromEnvText(raw) : null;
+
+  const resetRelockTimer = () => {
+    if (relockTimeoutRef.current) clearTimeout(relockTimeoutRef.current);
+    relockTimeoutRef.current = setTimeout(() => {
+      setRevealedSecrets(null);
+      toast("Credentials auto-locked for security", { icon: "🔒" });
+    }, 5 * 60 * 1000);
+  };
+
+  const handleLockSecrets = () => {
+    if (relockTimeoutRef.current) clearTimeout(relockTimeoutRef.current);
+    setRevealedSecrets(null);
+    toast.success("Credentials locked and obscured");
+  };
+
+  useEffect(() => {
+    return () => {
+      if (relockTimeoutRef.current) clearTimeout(relockTimeoutRef.current);
+    };
+  }, []);
+
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unlockPassword) {
+      setUnlockError("Please enter your admin password");
+      return;
+    }
+    setUnlocking(true);
+    setUnlockError("");
+
+    try {
+      const res = await fetch("/api/platform/tenant/reveal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: unlockPassword }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        const msg = data.message || "Failed to authenticate";
+        setUnlockError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      setRevealedSecrets(data.secrets || {});
+      const initialVisibility: Record<string, boolean> = {};
+      Object.keys(data.secrets || {}).forEach((k) => {
+        initialVisibility[k] = true;
+      });
+      setVisibleSecrets((prev) => ({ ...prev, ...initialVisibility }));
+
+      setIsUnlockModalOpen(false);
+      setUnlockPassword("");
+      resetRelockTimer();
+      toast.success("Credentials decrypted and revealed");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "An unexpected error occurred";
+      setUnlockError(msg);
+      toast.error(msg);
+    } finally {
+      setUnlocking(false);
+    }
+  };
 
   // Toggle eye visibility
   const toggleVisibility = (key: string) => {
@@ -117,10 +200,13 @@ const EnvImportEditor = ({
 
   // Formatted active setup in .env format
   const activeEnvExport = useMemo(() => {
+    const isUnlocked = Boolean(revealedSecrets);
     const lines = [
       `# ==========================================================`,
       `# Active Store Environment Configuration (${environment.toUpperCase()})`,
-      `# Generated securely — sensitive passwords/secrets are masked`,
+      isUnlocked
+        ? `# DECRYPTED SESSION — Sensitive secrets revealed`
+        : `# Generated securely — sensitive passwords/secrets are masked`,
       `# ==========================================================`,
       "",
     ];
@@ -129,9 +215,12 @@ const EnvImportEditor = ({
       const envKey = canonicalEnvKey(key);
       const state = secrets[key];
       const pendingVal = secretInputs[key];
+      const revealedVal = revealedSecrets ? revealedSecrets[key] : null;
 
       if (pendingVal) {
         lines.push(`${envKey}=${pendingVal}  # (Pending change)`);
+      } else if (revealedVal) {
+        lines.push(`${envKey}=${revealedVal}`);
       } else if (state?.set) {
         const masked = isSensitiveField(key)
           ? state.hint
@@ -154,7 +243,7 @@ const EnvImportEditor = ({
     lines.push(`CLOUDINARY_UPLOAD_PRESET=${cloudinary.uploadPreset || "# Not configured"}`);
 
     return lines.join("\n");
-  }, [secrets, secretInputs, cloudinary, environment]);
+  }, [secrets, secretInputs, cloudinary, environment, revealedSecrets]);
 
   // Storefront specific snippet
   const storefrontSnippet = useMemo(() => {
@@ -266,8 +355,34 @@ const EnvImportEditor = ({
           </button>
         </div>
 
-        {/* Global Import Actions */}
+        {/* Global Import & Reveal Actions */}
         <div className="flex flex-wrap items-center gap-2">
+          {revealedSecrets ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="cursor-pointer border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 text-xs shadow-2xs font-medium"
+              onClick={handleLockSecrets}
+            >
+              <Lock className="mr-1.5 h-3.5 w-3.5 text-amber-700" />
+              Lock Secrets
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="cursor-pointer border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-100/80 text-xs shadow-2xs font-medium"
+              onClick={() => {
+                setUnlockError("");
+                setIsUnlockModalOpen(true);
+              }}
+            >
+              <KeyRound className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
+              Reveal Secrets
+            </Button>
+          )}
           <input
             ref={fileRef}
             type="file"
@@ -303,20 +418,41 @@ const EnvImportEditor = ({
       </div>
 
       {/* Setup Status Overview Card */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:p-4">
+      <div className={cn(
+        "rounded-xl border p-3.5 sm:p-4 transition-colors",
+        revealedSecrets
+          ? "border-emerald-200 bg-emerald-50/40"
+          : "border-slate-200 bg-slate-50/60"
+      )}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-emerald-600" />
-              <span className="text-xs font-semibold text-slate-900">
-                Setup Status: {stats.configured} of {stats.total} configured
-              </span>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
-                {stats.percentage}% ready
-              </span>
+              {revealedSecrets ? (
+                <>
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <span className="text-xs font-semibold text-emerald-950">
+                    Secrets Decrypted &amp; Revealed
+                  </span>
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                    Unlocked for 5 min
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Shield className="h-4 w-4 text-slate-600" />
+                  <span className="text-xs font-semibold text-slate-900">
+                    Setup Status: {stats.configured} of {stats.total} configured
+                  </span>
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                    {stats.percentage}% ready
+                  </span>
+                </>
+              )}
             </div>
             <p className="text-[11px] text-slate-500">
-              Secrets are encrypted with PLATFORM_ENC_KEY at rest. Main password and secrets stay obscured.
+              {revealedSecrets
+                ? "Plaintext credential values are active. Click \"Lock Secrets\" anytime to re-obscure."
+                : "Secrets are encrypted at rest and obscured. Click \"Reveal Secrets\" to unlock with your password."}
             </p>
           </div>
 
@@ -401,6 +537,7 @@ const EnvImportEditor = ({
               const isEditing = editingFields[key] || isPending;
               const showPlain = visibleSecrets[key];
               const envName = canonicalEnvKey(key);
+              const revealedVal = revealedSecrets ? revealedSecrets[key] : null;
 
               return (
                 <div
@@ -440,8 +577,23 @@ const EnvImportEditor = ({
                     {isConfigured && !isEditing ? (
                       /* Masked representation for already setup secrets */
                       <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
-                        <div className="flex items-center gap-2 font-mono">
-                          {isSensitive ? (
+                        <div className="flex items-center gap-2 font-mono overflow-hidden">
+                          {revealedVal ? (
+                            showPlain ? (
+                              <span className="text-slate-900 font-semibold select-all break-all">
+                                {revealedVal}
+                              </span>
+                            ) : (
+                              <>
+                                <span className="tracking-widest text-slate-700 select-none">••••••••••••••••</span>
+                                {state.hint ? (
+                                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                                    {state.hint}
+                                  </span>
+                                ) : null}
+                              </>
+                            )
+                          ) : isSensitive ? (
                             <>
                               <span className="tracking-widest text-slate-700 select-none">••••••••••••••••</span>
                               {state.hint ? (
@@ -459,16 +611,51 @@ const EnvImportEditor = ({
                           )}
                         </div>
 
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditingFields((prev) => ({ ...prev, [key]: true }))}
-                          className="h-7 px-2 text-xs font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 cursor-pointer"
-                        >
-                          <Pencil className="h-3 w-3 mr-1" />
-                          Change
-                        </Button>
+                        <div className="flex items-center gap-1 shrink-0 ml-2">
+                          {revealedVal ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => toggleVisibility(key)}
+                                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 cursor-pointer transition-colors"
+                                title={showPlain ? "Obscure value" : "Show plain text"}
+                              >
+                                {showPlain ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void copyToClipboard(revealedVal, SECRET_LABELS[key] || envName)}
+                                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 cursor-pointer transition-colors"
+                                title="Copy secret value"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          ) : isSensitive ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUnlockError("");
+                                setIsUnlockModalOpen(true);
+                              }}
+                              className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer transition-colors"
+                              title="Unlock with password to reveal"
+                            >
+                              <Lock className="h-3.5 w-3.5" />
+                            </button>
+                          ) : null}
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingFields((prev) => ({ ...prev, [key]: true }))}
+                            className="h-7 px-2 text-xs font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 cursor-pointer"
+                          >
+                            <Pencil className="h-3 w-3 mr-1" />
+                            Change
+                          </Button>
+                        </div>
                       </div>
                     ) : (
                       /* Active input for new entries or updates */
@@ -687,11 +874,45 @@ const EnvImportEditor = ({
           {rawTab === "active" ? (
             /* Active Setup Display */
             <div className="space-y-2">
+              {revealedSecrets ? (
+                <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-900 shadow-2xs">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Unlock className="h-3.5 w-3.5 text-emerald-600" />
+                    Secrets unlocked. Decrypted credentials are shown in the snippet below.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleLockSecrets}
+                    className="text-[11px] font-semibold text-emerald-800 hover:underline cursor-pointer"
+                  >
+                    Lock now
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600 shadow-2xs">
+                  <span className="flex items-center gap-1.5">
+                    <Lock className="h-3.5 w-3.5 text-slate-500" />
+                    Sensitive credentials are masked with bullet dots.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUnlockError("");
+                      setIsUnlockModalOpen(true);
+                    }}
+                    className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Reveal with password
+                  </button>
+                </div>
+              )}
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[12px] leading-6 text-slate-200 overflow-x-auto shadow-inner">
                 <pre className="whitespace-pre">{activeEnvExport}</pre>
               </div>
               <p className="text-[11px] text-slate-500">
-                This shows the current setup state for your store. Sensitive credentials like passwords and Stripe keys are safely masked with bullet dots.
+                {revealedSecrets
+                  ? "Caution: Decrypted plaintext credentials are shown above and will be included if copied."
+                  : "This shows the current setup state for your store. Sensitive credentials like passwords and Stripe keys are safely masked with bullet dots."}
               </p>
             </div>
           ) : (
@@ -781,6 +1002,87 @@ const EnvImportEditor = ({
             : "These credentials are live and securely utilized for customer payments, transactional emails, and image delivery."}
         </span>
       </div>
+
+      {/* Password Unlock Modal Dialog */}
+      <Dialog open={isUnlockModalOpen} onOpenChange={setIsUnlockModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600 shrink-0">
+                <KeyRound className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-semibold text-slate-900">
+                  Reveal Environment Secrets
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Enter your admin account password to decrypt and view stored credentials.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleUnlockSubmit} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-unlock-password" className="text-xs font-medium text-slate-700">
+                Admin Password
+              </Label>
+              <Input
+                id="admin-unlock-password"
+                type="password"
+                placeholder="••••••••••••"
+                value={unlockPassword}
+                onChange={(e) => {
+                  setUnlockPassword(e.target.value);
+                  if (unlockError) setUnlockError("");
+                }}
+                autoFocus
+                className="text-sm font-mono"
+              />
+              {unlockError ? (
+                <p className="text-xs text-red-600 font-medium">{unlockError}</p>
+              ) : (
+                <p className="text-[11px] text-slate-400">
+                  Password verification is rate-limited to protect your credentials.
+                </p>
+              )}
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsUnlockModalOpen(false);
+                  setUnlockPassword("");
+                  setUnlockError("");
+                }}
+                disabled={unlocking}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={unlocking || !unlockPassword}
+                className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5"
+              >
+                {unlocking ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="h-3.5 w-3.5" />
+                    Unlock Secrets
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
