@@ -92,7 +92,32 @@ const config: Config = {
 
         "yellow-1": "#f59e0b",
         "yellow-2": "#f59e0b25",
-        "yellow-3": "#fef3c7"
+        "yellow-3": "#fef3c7",
+
+        primary: {
+          DEFAULT: "#005EBE",
+          foreground: "#ffffff",
+        },
+        secondary: {
+          DEFAULT: "#f1f5f9",
+          foreground: "#0f172a",
+        },
+        destructive: {
+          DEFAULT: "#ef4444",
+          foreground: "#ffffff",
+        },
+        muted: {
+          DEFAULT: "#f8fafc",
+          foreground: "#64748b",
+        },
+        accent: {
+          DEFAULT: "#f1f5f9",
+          foreground: "#0f172a",
+        },
+        input: "#e2e8f0",
+        ring: "#005EBE",
+        background: "#ffffff",
+        foreground: "#0f172a",
       },
     },
   },

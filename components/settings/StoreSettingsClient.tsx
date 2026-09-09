@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import type { EnvImportResult } from "@/lib/platform/env-import";
 
 type SecretState = { set: boolean; hint: string };
@@ -162,7 +163,7 @@ const StoreSettingsClient = () => {
             Database: <code className="rounded bg-slate-100 px-1">{config.environment === "development" ? config.dev.dbName || `${config.dbName}-dev` : config.dbName}</code>
           </p>
         </div>
-        <Button onClick={save} disabled={saving} size="sm" className="cursor-pointer">
+        <Button onClick={save} disabled={saving} size="sm" className="cursor-pointer bg-slate-900 text-white hover:bg-slate-800 shadow-sm">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Save changes
         </Button>
@@ -207,15 +208,33 @@ const StoreSettingsClient = () => {
 
       <Section title="Features" description="Turn off what this store does not sell; navigation and forms follow.">
         <div className="grid gap-3 sm:grid-cols-2">
-          {Object.entries(config.features || {}).map(([key, value]) => (
-            <label key={key} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2">
-              <span className="text-sm text-slate-700">{FEATURE_LABELS[key] || key}</span>
-              <Switch
-                checked={Boolean(value)}
-                onCheckedChange={(checked) => set({ features: { ...config.features, [key]: checked } })}
-              />
-            </label>
-          ))}
+          {Object.entries(config.features || {}).map(([key, value]) => {
+            const isChecked = Boolean(value);
+            return (
+              <label
+                key={key}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 transition-all duration-150 select-none",
+                  isChecked
+                    ? "border-blue-200 bg-blue-50/40 shadow-xs"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                )}
+              >
+                <div className="flex flex-col pr-2">
+                  <span className={cn("text-sm font-medium", isChecked ? "text-slate-900" : "text-slate-700")}>
+                    {FEATURE_LABELS[key] || key}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    {isChecked ? "Active on storefront" : "Disabled"}
+                  </span>
+                </div>
+                <Switch
+                  checked={isChecked}
+                  onCheckedChange={(checked) => set({ features: { ...config.features, [key]: checked } })}
+                />
+              </label>
+            );
+          })}
         </div>
       </Section>
 
