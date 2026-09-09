@@ -44,12 +44,15 @@ const Sidebar = ({ storeName, logoUrl, environment = "production" }: SidebarProp
             <aside className="fixed left-3 top-3 z-20 flex h-[calc(100vh-1.5rem)] w-[270px] flex-col overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-xl">
                 <div className="flex h-full flex-col">
                     <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100">
-                            {logoUrl ? (
-                                <Image src={logoUrl} alt="" width={38} height={38} className="object-contain" unoptimized />
-                            ) : (
-                                <Store size={20} className="text-slate-400" />
-                            )}
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 via-teal-500/10 to-emerald-500/5 border border-emerald-500/20 p-1.5 shadow-sm">
+                            <Image
+                                src={logoUrl || "/vendora-icon.png"}
+                                alt="Vendora"
+                                width={36}
+                                height={36}
+                                className="object-contain drop-shadow-sm"
+                                unoptimized
+                            />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">

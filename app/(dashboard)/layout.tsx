@@ -23,8 +23,11 @@ export default async function DashboardLayout({
   const environment = session?.environment ?? "production";
 
   return (
-    <html lang="en">
-      <body className={`${inter.className} bg-slate-50 text-slate-900 antialiased`}>
+    <html lang="en" suppressHydrationWarning>
+      <body
+        suppressHydrationWarning
+        className={`${inter.className} bg-slate-50 text-slate-900 antialiased`}
+      >
         <div className="relative min-h-screen overflow-hidden">
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#e5e7eb_1px,transparent_1px),linear-gradient(to_bottom,#e5e7eb_1px,transparent_1px)] bg-[size:24px_24px] opacity-30" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-200/40 via-white to-slate-100/50" />
