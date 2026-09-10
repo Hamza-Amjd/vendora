@@ -83,15 +83,23 @@ const CategoryForm: React.FC<CategoryFormProps> = ({ initialData, onSubmit }) =>
   const onFormSubmit = async (values: CategoryFormValues) => {
     try {
       setLoading(true);
+      const payload = typedCatalog
+        ? {
+            name: values.name,
+            image: values.image,
+            type: values.type,
+            subs: values.subs || [],
+          }
+        : { name: values.name, image: values.image };
       if (onSubmit) {
-        await onSubmit(values);
+        await onSubmit(payload as CategoryFormValues);
       } else {
         const url = initialData
           ? `/api/categories/${initialData._id}`
           : "/api/categories";
         const res = await fetch(url, {
           method: "POST",
-          body: JSON.stringify(values),
+          body: JSON.stringify(payload),
         });
         if (res.ok) {
           toast.success(`Category ${initialData ? "updated" : "created"}`);
@@ -161,16 +169,23 @@ const CategoryForm: React.FC<CategoryFormProps> = ({ initialData, onSubmit }) =>
                   <FormLabel>Subcategories</FormLabel>
                   <FormControl>
                     <MultiText
-                      placeholder="Add a subcategory and press Enter"
+                      placeholder="Add a subcategory and press Enter, or paste comma-separated names"
                       value={field.value || []}
-                      onChange={(sub) => field.onChange([...(field.value || []), sub])}
+                      onChange={(sub) => {
+                        const parts = sub
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean);
+                        const current = field.value || [];
+                        field.onChange([...current, ...parts.filter((p) => !current.includes(p))]);
+                      }}
                       onRemove={(sub) =>
                         field.onChange((field.value || []).filter((s) => s !== sub))
                       }
                     />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">
-                    Optional. Shown on the product form when this category is selected.
+                    Optional. Leave empty if this category has no subcategories.
                   </p>
                   <FormMessage />
                 </FormItem>

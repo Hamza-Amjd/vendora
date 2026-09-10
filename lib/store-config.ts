@@ -29,6 +29,8 @@ export type CheckoutConfig = {
   customProductSuccessPath: string;
   customProductCancelPath: string;
   customProductMinPrice: number;
+  /** When false, custom-product Stripe sessions skip shipping (Marwas-style). */
+  customProductCollectShipping: boolean;
   orderMinimum: number;
 };
 
@@ -69,9 +71,10 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
     cancelPath: "/cart",
     subscriptionSuccessPath: "/payment-success?type=subscription",
     subscriptionCancelPath: "/products#pantry-club",
-    customProductSuccessPath: "/custom-product-success",
-    customProductCancelPath: "/custom-product",
+    customProductSuccessPath: "/custom-order?success=true",
+    customProductCancelPath: "/custom-order",
     customProductMinPrice: 25,
+    customProductCollectShipping: false,
     orderMinimum: 0,
   },
   shipping: {
@@ -88,6 +91,11 @@ type RawSetting = Record<string, any> | null | undefined;
 
 const str = (value: unknown, fallback: string) =>
   typeof value === "string" && value.trim() ? value.trim() : fallback;
+
+const checkoutPath = (value: unknown, fallback: string, legacy: string[]) => {
+  const v = str(value, fallback);
+  return legacy.includes(v) ? fallback : v;
+};
 
 const num = (value: unknown, fallback: number) => {
   const n = Number(value);
@@ -161,9 +169,21 @@ export function normalizeStoreConfig(raw: RawSetting): StoreConfig {
       cancelPath: str(s.checkout?.cancelPath, d.checkout.cancelPath),
       subscriptionSuccessPath: str(s.checkout?.subscriptionSuccessPath, d.checkout.subscriptionSuccessPath),
       subscriptionCancelPath: str(s.checkout?.subscriptionCancelPath, d.checkout.subscriptionCancelPath),
-      customProductSuccessPath: str(s.checkout?.customProductSuccessPath, d.checkout.customProductSuccessPath),
-      customProductCancelPath: str(s.checkout?.customProductCancelPath, d.checkout.customProductCancelPath),
+      customProductSuccessPath: checkoutPath(
+        s.checkout?.customProductSuccessPath,
+        d.checkout.customProductSuccessPath,
+        ["/custom-product-success"]
+      ),
+      customProductCancelPath: checkoutPath(
+        s.checkout?.customProductCancelPath,
+        d.checkout.customProductCancelPath,
+        ["/custom-product"]
+      ),
       customProductMinPrice: Math.max(0, num(s.checkout?.customProductMinPrice, d.checkout.customProductMinPrice)),
+      customProductCollectShipping: bool(
+        s.checkout?.customProductCollectShipping,
+        d.checkout.customProductCollectShipping
+      ),
       orderMinimum: Math.max(0, num(s.checkout?.orderMinimum, d.checkout.orderMinimum)),
     },
     shipping: {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/api-auth";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
-import { normalizeProductKind, productKindMongoFilter } from "@/lib/product-kind";
+import { normalizeProductKind, productKindMongoFilter, normalizeCategorySubs } from "@/lib/product-kind";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -12,7 +12,10 @@ export const POST = async (req: NextRequest) => {
     if (error) return error;
     const { Category } = ctx.models;
     const { name, image, type, subs } = await req.json();
-    const categoryType = normalizeProductKind(type);
+
+    if (!name) {
+      return new NextResponse("Name is required", { status: 400 });
+    }
 
     const existingCategory = await Category.findOne({ name });
 
@@ -20,16 +23,15 @@ export const POST = async (req: NextRequest) => {
       return new NextResponse("Category already exists", { status: 400 });
     }
 
-    if (!name) {
-      return new NextResponse("Name is required", { status: 400 });
+    const payload: Record<string, unknown> = { name, image };
+    if (type !== undefined && type !== null && type !== "") {
+      payload.type = normalizeProductKind(type);
+    }
+    if (subs !== undefined) {
+      payload.subs = normalizeCategorySubs(subs);
     }
 
-    const newCategory = await Category.create({
-      name,
-      image,
-      type: categoryType,
-      subs: Array.isArray(subs) ? subs.filter((s: unknown) => typeof s === "string" && s.trim()) : [],
-    });
+    const newCategory = await Category.create(payload);
 
     await newCategory.save();
 
@@ -52,9 +54,12 @@ export const GET = async (req: NextRequest) => {
     const categoriesWithCounts = await Promise.all(
       categories.map(async (category) => {
         const productCount = await Product.countDocuments({ category: category.name });
+        const obj = category.toObject();
         return {
-          ...category.toObject(),
-          productCount: productCount,
+          ...obj,
+          type: obj.type || "standard",
+          subs: Array.isArray(obj.subs) ? obj.subs : [],
+          productCount,
         };
       })
     );

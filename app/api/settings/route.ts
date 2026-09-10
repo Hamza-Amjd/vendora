@@ -76,6 +76,7 @@ const CHECKOUT_FIELDS: Record<string, (v: any) => any> = {
     customProductSuccessPath: String,
     customProductCancelPath: String,
     customProductMinPrice: Number,
+    customProductCollectShipping: Boolean,
     orderMinimum: Number,
 };
 

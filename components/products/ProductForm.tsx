@@ -779,7 +779,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 </FormItem>
               )}
             />
-            {(typedCatalog || shows("subcategory")) && (
+            {typedCatalog && subcategoryOptions.length > 0 && (
               <FormField
                 control={form.control}
                 name="subcategory"

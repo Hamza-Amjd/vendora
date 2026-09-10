@@ -57,7 +57,7 @@ export const PRODUCT_FIELDS: {
   { key: "deliveryNotice", label: "Delivery notice", hint: "Per-product shipping note." },
   { key: "specifications", label: "Specifications", hint: "Key/value spec table." },
   { key: "productType", label: "Product type", hint: "Standard, custom, or blindbox. Also adds type on categories.", optIn: true },
-  { key: "subcategory", label: "Subcategory", hint: "Pick a subcategory defined on the category.", optIn: true },
+  { key: "subcategory", label: "Subcategory", hint: "Optional. Only appears when the chosen category has subcategories.", optIn: true },
   { key: "colors", label: "Colors", hint: "Color options for apparel and similar products.", optIn: true },
   { key: "material", label: "Materials", hint: "Fabric or material tags.", optIn: true },
   { key: "sizeGuide", label: "Size guide", hint: "Per-product size chart copy.", optIn: true },

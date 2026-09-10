@@ -48,10 +48,11 @@ export const SettingSchema = new mongoose.Schema({
         cancelPath: { type: String, default: "/cart" },
         subscriptionSuccessPath: { type: String, default: "/payment-success?type=subscription" },
         subscriptionCancelPath: { type: String, default: "/products#pantry-club" },
-        customProductSuccessPath: { type: String, default: "/custom-product-success" },
-        customProductCancelPath: { type: String, default: "/custom-product" },
+        customProductSuccessPath: { type: String, default: "/custom-order?success=true" },
+        customProductCancelPath: { type: String, default: "/custom-order" },
         // Floor for build-your-own products, in major units of the store currency.
         customProductMinPrice: { type: Number, default: 25 },
+        customProductCollectShipping: { type: Boolean, default: false },
         // 0 disables the check.
         orderMinimum: { type: Number, default: 0 },
     },

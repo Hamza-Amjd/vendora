@@ -3,6 +3,7 @@ import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getStripe } from "@/lib/stripe";
 import { getTenantSecrets } from "@/lib/platform/tenants";
 import { getStoreConfig } from "@/lib/store-config";
+import { fromMinorUnits } from "@/lib/currency";
 import mongoose from "mongoose";
 
 export const POST = async (req: NextRequest) => {
@@ -80,6 +81,7 @@ export const POST = async (req: NextRequest) => {
       }
 
       const { Customer, Order, Product } = ctx.models;
+      const { region } = await getStoreConfig(ctx);
 
       // Expand line items to get full product data and metadata
       let retrieveSession;
@@ -151,7 +153,7 @@ export const POST = async (req: NextRequest) => {
             customSpecs: metadata.customizations || "",
             title: metadata.customProductName || "Custom Product",
             image: "", // Custom products might not have an image yet
-            price: item.price.unit_amount / 100,
+            price: fromMinorUnits(item.price.unit_amount, region.currency),
             quantity: item.quantity,
           };
         } else {
@@ -161,7 +163,7 @@ export const POST = async (req: NextRequest) => {
 
           const title = (typeof productData === 'object' ? productData.name : "Product") || "Product";
           const image = (typeof productData === 'object' ? productData.images?.[0] : "") || "";
-          const price = item.price.unit_amount / 100;
+          const price = fromMinorUnits(item.price.unit_amount, region.currency);
 
           // Decrement stock only if productId is valid
           if (productId && mongoose.Types.ObjectId.isValid(productId)) {
@@ -198,8 +200,14 @@ export const POST = async (req: NextRequest) => {
         session.shipping_cost?.amount_total ??
         session.total_details?.amount_shipping ??
         0;
-      let taxAmount = (retrieveSession.total_details?.amount_tax ?? session.total_details?.amount_tax ?? 0) / 100;
-      let discountAmount = (retrieveSession.total_details?.amount_discount ?? session.total_details?.amount_discount ?? 0) / 100;
+      let taxAmount = fromMinorUnits(
+        retrieveSession.total_details?.amount_tax ?? session.total_details?.amount_tax ?? 0,
+        region.currency
+      );
+      let discountAmount = fromMinorUnits(
+        retrieveSession.total_details?.amount_discount ?? session.total_details?.amount_discount ?? 0,
+        region.currency
+      );
       let invoiceUrl = "";
 
       const invoiceId = retrieveSession.invoice || session.invoice;
@@ -207,9 +215,12 @@ export const POST = async (req: NextRequest) => {
         try {
           const invoice = await stripe.invoices.retrieve(invoiceId as string);
           invoiceUrl = invoice.hosted_invoice_url || "";
-          if (!taxAmount && invoice.tax) taxAmount = invoice.tax / 100;
+          if (!taxAmount && invoice.tax) taxAmount = fromMinorUnits(invoice.tax, region.currency);
           if (!discountAmount && invoice.total_discount_amounts) {
-            discountAmount = invoice.total_discount_amounts.reduce((sum: number, d: any) => sum + d.amount, 0) / 100;
+            discountAmount = fromMinorUnits(
+              invoice.total_discount_amounts.reduce((sum: number, d: any) => sum + d.amount, 0),
+              region.currency
+            );
           }
         } catch (invoiceErr) {
           console.error("Failed to retrieve invoice:", invoiceErr);
@@ -222,8 +233,8 @@ export const POST = async (req: NextRequest) => {
         products: orderItems,
         shippingAddress,
         shippingRate: retrieveSession.shipping_cost?.shipping_rate || session.shipping_cost?.shipping_rate,
-        shippingAmount: shippingCents / 100,
-        totalAmount: (retrieveSession.amount_total ?? session.amount_total ?? 0) / 100,
+        shippingAmount: fromMinorUnits(shippingCents, region.currency),
+        totalAmount: fromMinorUnits(retrieveSession.amount_total ?? session.amount_total ?? 0, region.currency),
         taxAmount,
         discountAmount,
         stripeSessionId: session.id,
@@ -241,7 +252,7 @@ export const POST = async (req: NextRequest) => {
       if (customerInfo.email) {
         try {
           let customer = await Customer.findOne({ email: customerInfo.email });
-          const orderTotal = session.amount_total ? session.amount_total / 100 : 0;
+          const orderTotal = fromMinorUnits(session.amount_total || 0, region.currency);
 
           if (customer) {
             if (!customer.orders) {
@@ -294,7 +305,6 @@ export const POST = async (req: NextRequest) => {
         console.log("Attempting to send order emails...");
         const { getOrderConfirmationTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
         const { sendMail } = await import("@/lib/mailer");
-        const { region } = await getStoreConfig(ctx);
 
         // To Customer
         if (customerInfo.email) {

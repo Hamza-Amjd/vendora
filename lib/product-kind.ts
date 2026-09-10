@@ -36,3 +36,18 @@ export function productKindMongoFilter(kind: string | null): Record<string, unkn
   }
   return { type: kind };
 }
+
+/** Optional subcategory list. Empty is valid — a category does not need subs. */
+export function normalizeCategorySubs(subs: unknown): string[] {
+  const parts = Array.isArray(subs)
+    ? subs
+    : typeof subs === "string"
+      ? [subs]
+      : [];
+  return [...new Set(
+    parts
+      .flatMap((s) => (typeof s === "string" ? s.split(",") : []))
+      .map((s) => s.trim())
+      .filter(Boolean)
+  )];
+}

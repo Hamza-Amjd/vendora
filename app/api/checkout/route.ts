@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, StripeNotConfiguredError } from "@/lib/stripe";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { isDevelopment } from "@/lib/platform/env";
 import { tenantStoreUrl } from "@/lib/platform/tenants";
@@ -21,10 +21,11 @@ type CartItem = {
   title: string;
   description?: string;
   media?: string[];
+  images?: string[];
   price: number;
   discount?: number;    // percentage (e.g. 20 => 20%)
   quantity?: number;
-  size?: { name?: string; priceChange?: number };
+  size?: string | { name?: string; priceChange?: number };
   color?: string;
   stripePriceId?: string;
 };
@@ -71,10 +72,53 @@ const httpsImageOrUndefined = (arr?: string[]) => {
   }
 };
 
+function normalizeSize(size: CartItem["size"]): { name?: string; priceChange?: number } | undefined {
+  if (!size) return undefined;
+  if (typeof size === "string") return { name: size, priceChange: 0 };
+  return size;
+}
+
+/** Stripe metadata values must be strings and at most 500 characters. */
+function metaValue(value: unknown, max = 500): string {
+  const text = String(value ?? "");
+  return text.length <= max ? text : text.slice(0, max);
+}
+
+function looksLikeEmail(value: unknown): value is string {
+  return typeof value === "string" && /\S+@\S+\.\S+/.test(value.trim());
+}
+
+/**
+ * Build an absolute return URL. Stripe substitutes `{CHECKOUT_SESSION_ID}`
+ * literally, so the braces must not be URL-encoded.
+ */
+function checkoutReturnUrl(
+  storeBase: string,
+  path: string,
+  extras?: { success?: boolean; sessionId?: boolean }
+) {
+  const base = storeBase.endsWith("/") ? storeBase : `${storeBase}/`;
+  const url = new URL(path, base);
+  if (extras?.success && !url.searchParams.has("success")) {
+    url.searchParams.set("success", "true");
+  }
+  const href = url.toString();
+  if (extras?.sessionId === false) return href;
+  if (href.includes("{CHECKOUT_SESSION_ID}") || url.searchParams.has("session_id")) {
+    return href;
+  }
+  return `${href}${url.search ? "&" : "?"}session_id={CHECKOUT_SESSION_ID}`;
+}
+
+function jsonError(req: NextRequest, message: string, status: number) {
+  return withCors(req, NextResponse.json({ message }, { status }));
+}
+
 /** Unit price in the currency's minor units, after size adjustment and discount. */
 function toUnitAmount(item: CartItem, currency: string) {
+  const size = normalizeSize(item.size);
   const base = Number(item.price ?? 0);
-  const sizeAdj = Number(item.size?.priceChange ?? 0);
+  const sizeAdj = Number(size?.priceChange ?? 0);
   const percent = Number(item.discount ?? 0);
 
   const discounted =
@@ -170,7 +214,7 @@ export async function POST(req: NextRequest) {
 
     if (!storeBase) {
       console.error("[checkout_POST] no storefront URL configured for", ctx.tenant.slug);
-      return withCors(req, new NextResponse("Server misconfiguration", { status: 500 }));
+      return jsonError(req, "Server misconfiguration", 500);
     }
 
     const useAutomaticTax = checkout.taxMode === "automatic";
@@ -193,12 +237,10 @@ export async function POST(req: NextRequest) {
         // Fallback: this store's configured Pantry Club price.
         const defaultPrice = config.pantryClubPriceId;
         if (!defaultPrice) {
-          return withCors(
+          return jsonError(
             req,
-            new NextResponse(
-              "No subscription price configured. Set stripePriceId on a product, or the Pantry Club price in Settings.",
-              { status: 400 }
-            )
+            "No subscription price configured. Set stripePriceId on a product, or the Pantry Club price in Settings.",
+            400
           );
         }
         items.push({ stripePriceId: defaultPrice, quantity: 1, title: "Pantry Club" });
@@ -217,8 +259,8 @@ export async function POST(req: NextRequest) {
           quantity: Math.max(1, Number(item.quantity ?? 1)),
         })),
         allow_promotion_codes: checkout.allowPromotionCodes,
-        success_url: new URL(checkout.subscriptionSuccessPath, storeBase).toString(),
-        cancel_url: new URL(checkout.subscriptionCancelPath, storeBase).toString(),
+        success_url: checkoutReturnUrl(storeBase, checkout.subscriptionSuccessPath),
+        cancel_url: checkoutReturnUrl(storeBase, checkout.subscriptionCancelPath, { sessionId: false }),
         metadata: {
           tenant: ctx.tenant.slug,
           tenantSlug: ctx.tenant.slug,
@@ -233,17 +275,17 @@ export async function POST(req: NextRequest) {
 
     // Validate we have either cart items or a custom product
     if (cartItems.length === 0 && !customProduct) {
-      return withCors(req, new NextResponse("Not enough data to checkout", { status: 400 }));
+      return jsonError(req, "Not enough data to checkout", 400);
     }
 
     // Build absolute URLs - different success pages for custom vs regular orders
     const success_url = customProduct
-      ? new URL(checkout.customProductSuccessPath, storeBase).toString()
-      : new URL(checkout.successPath, storeBase).toString();
+      ? checkoutReturnUrl(storeBase, checkout.customProductSuccessPath, { success: true })
+      : checkoutReturnUrl(storeBase, checkout.successPath);
 
     const cancel_url = customProduct
-      ? new URL(checkout.customProductCancelPath, storeBase).toString()
-      : new URL(checkout.cancelPath, storeBase).toString();
+      ? checkoutReturnUrl(storeBase, checkout.customProductCancelPath, { sessionId: false })
+      : checkoutReturnUrl(storeBase, checkout.cancelPath, { sessionId: false });
 
     let line_items = [];
 
@@ -256,14 +298,14 @@ export async function POST(req: NextRequest) {
           currency,
           product_data: {
             name: `Custom: ${customProduct.productName}`,
-            description: customProduct.description,
+            description: metaValue(customProduct.description, 1000),
             metadata: {
               productType: "custom",
-              customProductName: customProduct.productName,
-              customDescription: customProduct.description,
-              customizations: customProduct.customizations || "",
-              customerEmail: customProduct.email,
-              customerName: customProduct.customerName,
+              customProductName: metaValue(customProduct.productName),
+              customDescription: metaValue(customProduct.description),
+              customizations: metaValue(customProduct.customizations || ""),
+              customerEmail: metaValue(customProduct.email),
+              customerName: metaValue(customProduct.customerName),
             },
           },
           unit_amount: unitAmount,
@@ -272,23 +314,26 @@ export async function POST(req: NextRequest) {
       }];
     } else {
       // Handle regular cart items
-      line_items = cartItems.map((item) => ({
-        price_data: {
-          currency,
-          product_data: {
-            name: item.title ?? "Item",
-            images: httpsImageOrUndefined(item.media),
-            metadata: {
-              productId: String(item._id || item.id || ""),
-              productType: "regular",
-              ...(item.size?.name ? { size: String(item.size.name) } : {}),
-              ...(item.color ? { color: String(item.color) } : {}),
+      line_items = cartItems.map((item) => {
+        const size = normalizeSize(item.size);
+        return {
+          price_data: {
+            currency,
+            product_data: {
+              name: item.title ?? "Item",
+              images: httpsImageOrUndefined(item.media || item.images),
+              metadata: {
+                productId: String(item._id || item.id || ""),
+                productType: "regular",
+                ...(size?.name ? { size: metaValue(size.name) } : {}),
+                ...(item.color ? { color: metaValue(item.color) } : {}),
+              },
             },
+            unit_amount: toUnitAmount(item, region.currency),
           },
-          unit_amount: toUnitAmount(item, region.currency),
-        },
-        quantity: Math.max(1, Number(item.quantity ?? 1)),
-      }));
+          quantity: Math.max(1, Number(item.quantity ?? 1)),
+        };
+      });
     }
 
     // Priced server-side from the line items we just built, never from the body.
@@ -300,15 +345,15 @@ export async function POST(req: NextRequest) {
     if (!customProduct && checkout.orderMinimum > 0) {
       const subtotal = fromMinorUnits(subtotalMinor, region.currency);
       if (subtotal < checkout.orderMinimum) {
-        return withCors(
+        return jsonError(
           req,
-          new NextResponse(
-            `Minimum order is ${formatMoney(checkout.orderMinimum, region)}.`,
-            { status: 400 }
-          )
+          `Minimum order is ${formatMoney(checkout.orderMinimum, region)}.`,
+          400
         );
       }
     }
+
+    const collectShipping = !customProduct || checkout.customProductCollectShipping;
 
     // Common session configuration
     const sessionConfig: any = {
@@ -317,24 +362,31 @@ export async function POST(req: NextRequest) {
       customer_creation: checkout.customerCreation,
       phone_number_collection: { enabled: checkout.collectPhoneNumber },
       billing_address_collection: checkout.billingAddressCollection,
-      shipping_address_collection: {
-        allowed_countries: checkout.allowedCountries,
-      },
+      ...(collectShipping
+        ? {
+            shipping_address_collection: {
+              allowed_countries: checkout.allowedCountries,
+            },
+          }
+        : {}),
       line_items,
       allow_promotion_codes: checkout.allowPromotionCodes,
       submit_type: "pay",
       success_url,
       cancel_url,
       ...(checkout.createInvoice ? { invoice_creation: { enabled: true } } : {}),
+      ...(customProduct && looksLikeEmail(customProduct.email)
+        ? { customer_email: customProduct.email.trim() }
+        : {}),
       metadata: {
         tenant: ctx.tenant.slug,
         tenantSlug: ctx.tenant.slug,
         ...(customProduct
           ? {
               orderType: "custom",
-              customProductName: customProduct.productName,
-              customerEmail: customProduct.email,
-              customerName: customProduct.customerName,
+              customProductName: metaValue(customProduct.productName),
+              customerEmail: metaValue(customProduct.email),
+              customerName: metaValue(customProduct.customerName),
             }
           : {
               orderType: "regular",
@@ -342,8 +394,8 @@ export async function POST(req: NextRequest) {
       },
     };
 
-    // Add shipping options only for regular orders
-    if (!customProduct) {
+    // Shipping rates only when we collect a shipping address
+    if (collectShipping) {
       const shippingOptions = buildShippingOptions(config, subtotalMinor);
       if (shippingOptions) sessionConfig.shipping_options = shippingOptions;
     }
@@ -359,16 +411,14 @@ export async function POST(req: NextRequest) {
     });
 
     if (err instanceof CheckoutValidationError) {
-      return withCors(req, new NextResponse(err.message, { status: 400 }));
+      return jsonError(req, err.message, 400);
     }
 
-    return withCors(
-      req,
-      NextResponse.json(
-        { error: err?.message || "Internal Server Error", detail: err },
-        { status: 500 }
-      )
-    );
+    if (err instanceof StripeNotConfiguredError) {
+      return jsonError(req, err.message, 503);
+    }
+
+    return jsonError(req, err?.message || "Internal Server Error", 500);
   }
 }
 

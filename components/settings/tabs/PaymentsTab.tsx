@@ -145,6 +145,12 @@ const PaymentsTab = ({ settings, update }: TabProps) => {
             />
           </Field>
         </div>
+        <ToggleRow
+          label="Collect shipping on custom products"
+          hint="Off matches the custom-order flow: Stripe skips address and shipping rates. Turn on if a custom piece still needs to ship."
+          checked={checkout.customProductCollectShipping}
+          onChange={(customProductCollectShipping) => setCheckout({ customProductCollectShipping })}
+        />
       </Section>
 
       <Section
