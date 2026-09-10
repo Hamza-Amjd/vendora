@@ -220,6 +220,8 @@ export async function POST(req: NextRequest) {
         success_url: new URL(checkout.subscriptionSuccessPath, storeBase).toString(),
         cancel_url: new URL(checkout.subscriptionCancelPath, storeBase).toString(),
         metadata: {
+          tenant: ctx.tenant.slug,
+          tenantSlug: ctx.tenant.slug,
           orderType: "subscription",
           source: "pantry_club",
         },
@@ -324,13 +326,19 @@ export async function POST(req: NextRequest) {
       success_url,
       cancel_url,
       ...(checkout.createInvoice ? { invoice_creation: { enabled: true } } : {}),
-      metadata: customProduct ? {
-        orderType: "custom",
-        customProductName: customProduct.productName,
-        customerEmail: customProduct.email,
-        customerName: customProduct.customerName,
-      } : {
-        orderType: "regular",
+      metadata: {
+        tenant: ctx.tenant.slug,
+        tenantSlug: ctx.tenant.slug,
+        ...(customProduct
+          ? {
+              orderType: "custom",
+              customProductName: customProduct.productName,
+              customerEmail: customProduct.email,
+              customerName: customProduct.customerName,
+            }
+          : {
+              orderType: "regular",
+            }),
       },
     };
 

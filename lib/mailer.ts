@@ -48,13 +48,31 @@ function transportFor(tenant: TenantDoc): { transport: Transport; from: string; 
 }
 
 /** Replace store-specific placeholders emitted by the email templates. */
-function applyTenantUrls(body: string | undefined, tenant: TenantDoc): string | undefined {
+export function applyTenantPlaceholders(body: string | undefined, tenant: TenantDoc): string | undefined {
   if (!body) return body;
   const strip = (url: string) => (url.endsWith("/") ? url.slice(0, -1) : url);
   const storeUrl = strip(tenantStoreUrl(tenant));
   const adminUrl = strip(process.env.ADMIN_DASHBOARD_URL || "");
-  return body.split("{{STORE_URL}}").join(storeUrl).split("{{ADMIN_URL}}").join(adminUrl);
+  const storeName = tenant.branding?.displayName || tenant.name || "Store";
+  const storeSlogan = tenant.branding?.slogan || "";
+  const primaryColor = tenant.branding?.primaryColor || "#0f172a";
+  const logoUrl = tenant.branding?.logoUrl || "";
+
+  const sloganHtml = storeSlogan
+    ? `<p style="color: rgba(255, 255, 255, 0.85); margin: 8px 0 0 0; font-size: 14px; letter-spacing: 0.5px;">${storeSlogan}</p>`
+    : "";
+
+  return body
+    .split("{{STORE_URL}}").join(storeUrl)
+    .split("{{ADMIN_URL}}").join(adminUrl)
+    .split("{{STORE_NAME}}").join(storeName)
+    .split("{{STORE_SLOGAN}}").join(storeSlogan)
+    .split("{{STORE_SLOGAN_HTML}}").join(sloganHtml)
+    .split("{{PRIMARY_COLOR}}").join(primaryColor)
+    .split("{{LOGO_URL}}").join(logoUrl);
 }
+
+const applyTenantUrls = applyTenantPlaceholders;
 
 export async function sendMail(
   tenant: TenantDoc,
@@ -65,13 +83,15 @@ export async function sendMail(
 ) {
   const { transport, from, live } = transportFor(tenant);
 
-  const renderedHtml = applyTenantUrls(html, tenant) as string;
-  const renderedText = applyTenantUrls(text, tenant);
+  const renderedHtml = applyTenantPlaceholders(html, tenant) as string;
+  const renderedText = applyTenantPlaceholders(text, tenant);
+  const renderedSubject = applyTenantPlaceholders(subject, tenant) as string;
 
+  const senderName = tenant.branding?.displayName || tenant.name;
   const info = await transport.sendMail({
-    from: tenant.name ? `"${tenant.name}" <${from}>` : from,
+    from: senderName ? `"${senderName}" <${from}>` : from,
     to,
-    subject,
+    subject: renderedSubject,
     html: renderedHtml,
     text: renderedText,
   } as never);

@@ -33,7 +33,7 @@ export const getOrderConfirmationTemplate = (order: any, customer: any, region?:
         <img src="${item.image || 'https://via.placeholder.com/60'}" alt="${item.title}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #eee;" />
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee;">
-        <div style="font-weight: bold; color: #5D4037;">${item.title || (item.isCustom ? item.customName : "Product")}</div>
+        <div style="font-weight: bold; color: {{PRIMARY_COLOR}};">${item.title || (item.isCustom ? item.customName : "Product")}</div>
         ${item.size && item.size !== "N/A" ? `<div style="font-size: 12px; color: #666;">Size: ${item.size}</div>` : ""}
         ${item.color && item.color !== "N/A" ? `<div style="font-size: 12px; color: #666;">Color: ${item.color}</div>` : ""}
       </td>
@@ -46,16 +46,16 @@ export const getOrderConfirmationTemplate = (order: any, customer: any, region?:
 
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
-      <div style="background-color: #5D4037; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">Truly Didas & Co.</h1>
-        <p style="color: #BDA38F; margin: 10px 0 0 0; font-size: 14px;">Pure. Traditional. Authentic.</p>
-      </div>
+      <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
+              </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
-        <h2 style="color: #5D4037; border-bottom: 1px solid #F5E6D3; padding-bottom: 10px; margin-top: 0;">Order Confirmation</h2>
+        <h2 style="color: {{PRIMARY_COLOR}}; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">Order Confirmation</h2>
         <p>Hi <strong>${customer.name}</strong>,</p>
-        <p>Thank you for choosing Truly Didas! We've received your payment and are now preparing your items with the utmost care.</p>
+        <p>Thank you for choosing {{STORE_NAME}}! We've received your payment and are now preparing your items with the utmost care.</p>
         
-        <div style="background-color: #FDFBF9; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #F5E6D3;">
+        <div style="background-color: #f8fafc; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #e2e8f0;">
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Number</span><br/><strong>#${order._id.toString().slice(-6).toUpperCase()}</strong></td>
@@ -66,10 +66,10 @@ export const getOrderConfirmationTemplate = (order: any, customer: any, region?:
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px;">
           <thead>
-            <tr style="background-color: #FDFBF9; border-bottom: 2px solid #F5E6D3;">
-              <th colspan="2" style="padding: 12px; text-align: left; color: #5D4037; font-size: 14px;">Item</th>
-              <th style="padding: 12px; text-align: center; color: #5D4037; font-size: 14px;">Qty</th>
-              <th style="padding: 12px; text-align: right; color: #5D4037; font-size: 14px;">Price</th>
+            <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+              <th colspan="2" style="padding: 12px; text-align: left; color: {{PRIMARY_COLOR}}; font-size: 14px;">Item</th>
+              <th style="padding: 12px; text-align: center; color: {{PRIMARY_COLOR}}; font-size: 14px;">Qty</th>
+              <th style="padding: 12px; text-align: right; color: {{PRIMARY_COLOR}}; font-size: 14px;">Price</th>
             </tr>
           </thead>
           <tbody>
@@ -100,13 +100,13 @@ export const getOrderConfirmationTemplate = (order: any, customer: any, region?:
             ` : ""}
             <tr>
               <td colspan="3" style="padding: 15px 12px; text-align: right; font-weight: bold; font-size: 16px;">Total Paid</td>
-              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 20px;">${money(order.totalAmount)}</td>
+              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: {{PRIMARY_COLOR}}; font-size: 20px;">${money(order.totalAmount)}</td>
             </tr>
           </tfoot>
         </table>
 
-        <div style="margin-top: 30px; background-color: #FDFBF9; padding: 20px; border-radius: 8px;">
-          <h3 style="color: #5D4037; margin-top: 0; font-size: 16px;">Shipping Address</h3>
+        <div style="margin-top: 30px; background-color: #f8fafc; padding: 20px; border-radius: 8px;">
+          <h3 style="color: {{PRIMARY_COLOR}}; margin-top: 0; font-size: 16px;">Shipping Address</h3>
           <p style="color: #666; font-size: 14px; margin-bottom: 0;">
             <strong>${order.shippingAddress.name}</strong><br/>
             ${order.shippingAddress.line1}<br/>
@@ -118,15 +118,15 @@ export const getOrderConfirmationTemplate = (order: any, customer: any, region?:
 
         <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #eee; text-align: center;">
           <p style="font-size: 14px; color: #888;">
-            Have questions? Just reply to this email or visit our <a href="{{STORE_URL}}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a>.
+            Have questions? Just reply to this email or visit our <a href="{{STORE_URL}}/contact" style="color: {{PRIMARY_COLOR}}; text-decoration: underline;">Contact Page</a>.
           </p>
           <div style="margin-top: 20px;">
-            <a href="{{STORE_URL}}" style="display: inline-block; background-color: #5D4037; color: #F5E6D3; padding: 12px 25px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px;">Continue Shopping</a>
+            <a href="{{STORE_URL}}" style="display: inline-block; background-color: {{PRIMARY_COLOR}}; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px;">Continue Shopping</a>
           </div>
         </div>
       </div>
       <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">
-        &copy; ${new Date().getFullYear()} Truly Didas & Co. All rights reserved.
+        &copy; ${new Date().getFullYear()} {{STORE_NAME}} All rights reserved.
       </div>
     </div>
   `;
@@ -136,8 +136,8 @@ export const getAdminOrderAlertTemplate = (order: any, customer: any, region?: R
   const { money } = formatterFor(region);
   return `
     <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
-      <div style="background-color: #5D4037; padding: 20px; text-align: center;">
-        <h2 style="color: #F5E6D3; margin: 0;">🚀 New Order Received</h2>
+      <div style="background-color: {{PRIMARY_COLOR}}; padding: 20px; text-align: center;">
+        <h2 style="color: #ffffff; margin: 0;">🚀 New Order Received</h2>
       </div>
       <div style="padding: 25px;">
         <p style="font-size: 16px;">A new order has been successfully placed on the store.</p>
@@ -147,7 +147,7 @@ export const getAdminOrderAlertTemplate = (order: any, customer: any, region?: R
           <p style="margin: 5px 0;"><strong>Total Amount:</strong> ${money(order.totalAmount)}</p>
         </div>
         <div style="text-align: center; margin-top: 30px;">
-          <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order in Dashboard</a>
+          <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: {{PRIMARY_COLOR}}; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order in Dashboard</a>
         </div>
       </div>
     </div>
@@ -161,7 +161,7 @@ export const getManualOrderPlacedTemplate = (order: any, instructions: string, o
       (item: any) => `
     <tr>
       <td style="padding: 12px; border-bottom: 1px solid #eee;">
-        <div style="font-weight: bold; color: #5D4037;">${item.title || "Product"}</div>
+        <div style="font-weight: bold; color: {{PRIMARY_COLOR}};">${item.title || "Product"}</div>
         ${item.size && item.size !== "N/A" ? `<div style="font-size: 12px; color: #666;">Size: ${item.size}</div>` : ""}
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
@@ -177,43 +177,43 @@ export const getManualOrderPlacedTemplate = (order: any, instructions: string, o
 
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
-      <div style="background-color: #5D4037; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">Truly Didas & Co.</h1>
-        <p style="color: #BDA38F; margin: 10px 0 0 0; font-size: 14px;">Pure. Traditional. Authentic.</p>
-      </div>
+      <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
+              </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
-        <h2 style="color: #B45309; border-bottom: 1px solid #F5E6D3; padding-bottom: 10px; margin-top: 0;">Order Received — Action Needed</h2>
+        <h2 style="color: #B45309; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">Order Received — Action Needed</h2>
         <p>Hi <strong>${order.shippingAddress?.name || "there"}</strong>,</p>
         <p>We've received your order. It isn't confirmed yet — please send your payment using the details below, then we'll verify it and get your order moving.</p>
 
-        <div style="background-color: #FDFBF9; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #F5E6D3;">
+        <div style="background-color: #f8fafc; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #e2e8f0;">
           <span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Number</span><br/>
           <strong>#${order._id.toString().slice(-6).toUpperCase()}</strong>
         </div>
 
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
           <thead>
-            <tr style="background-color: #FDFBF9; border-bottom: 2px solid #F5E6D3;">
-              <th style="padding: 12px; text-align: left; color: #5D4037; font-size: 14px;">Item</th>
-              <th style="padding: 12px; text-align: center; color: #5D4037; font-size: 14px;">Qty</th>
-              <th style="padding: 12px; text-align: right; color: #5D4037; font-size: 14px;">Price</th>
+            <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+              <th style="padding: 12px; text-align: left; color: {{PRIMARY_COLOR}}; font-size: 14px;">Item</th>
+              <th style="padding: 12px; text-align: center; color: {{PRIMARY_COLOR}}; font-size: 14px;">Qty</th>
+              <th style="padding: 12px; text-align: right; color: {{PRIMARY_COLOR}}; font-size: 14px;">Price</th>
             </tr>
           </thead>
           <tbody>${itemsHtml}</tbody>
           <tfoot>
             <tr>
               <td colspan="2" style="padding: 15px 12px; text-align: right; font-weight: bold; font-size: 16px;">Amount Due</td>
-              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 20px;">${money((order.totalAmount || 0))}</td>
+              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: {{PRIMARY_COLOR}}; font-size: 20px;">${money((order.totalAmount || 0))}</td>
             </tr>
           </tfoot>
         </table>
 
-        <h3 style="color: #5D4037; margin-bottom: 8px;">Payment details</h3>
+        <h3 style="color: {{PRIMARY_COLOR}}; margin-bottom: 8px;">Payment details</h3>
         ${instructionsHtml}
 
         ${orderLink ? `
         <div style="text-align: center; margin-top: 30px;">
-          <a href="${orderLink}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order &amp; Upload Payment Proof</a>
+          <a href="${orderLink}" style="background-color: {{PRIMARY_COLOR}}; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order &amp; Upload Payment Proof</a>
         </div>
         <p style="text-align: center; font-size: 12px; color: #999; margin-top: 12px;">Keep this email — it's your link back to check your order status and upload proof of payment.</p>
         ` : ""}
@@ -230,30 +230,30 @@ export const getManualSubscriptionPlacedTemplate = (subscription: any, instructi
 
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
-      <div style="background-color: #5D4037; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">Truly Didas & Co.</h1>
-        <p style="color: #BDA38F; margin: 10px 0 0 0; font-size: 14px;">Pure. Traditional. Authentic.</p>
-      </div>
+      <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
+              </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
-        <h2 style="color: #B45309; border-bottom: 1px solid #F5E6D3; padding-bottom: 10px; margin-top: 0;">Membership Received — Action Needed</h2>
+        <h2 style="color: #B45309; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">Membership Received — Action Needed</h2>
         <p>Hi <strong>${subscription.customerName || subscription.shippingAddress?.name || "there"}</strong>,</p>
         <p>We've received your ${subscription.planName || "Pantry Club"} membership request. It isn't active yet — please send your first payment using the details below, then we'll verify it and confirm your membership. You'll pay this way each cycle going forward; we'll be in touch about renewals directly.</p>
 
-        <div style="background-color: #FDFBF9; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #F5E6D3;">
+        <div style="background-color: #f8fafc; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #e2e8f0;">
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Plan</span><br/><strong>${subscription.planName || "Pantry Club"}</strong></td>
-              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Amount Due</span><br/><strong style="color: #5D4037; font-size: 18px;">${money((subscription.planPrice || 0))}</strong></td>
+              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Amount Due</span><br/><strong style="color: {{PRIMARY_COLOR}}; font-size: 18px;">${money((subscription.planPrice || 0))}</strong></td>
             </tr>
           </table>
         </div>
 
-        <h3 style="color: #5D4037; margin-bottom: 8px;">Payment details</h3>
+        <h3 style="color: {{PRIMARY_COLOR}}; margin-bottom: 8px;">Payment details</h3>
         ${instructionsHtml}
 
         ${statusLink ? `
         <div style="text-align: center; margin-top: 30px;">
-          <a href="${statusLink}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Membership &amp; Upload Payment Proof</a>
+          <a href="${statusLink}" style="background-color: {{PRIMARY_COLOR}}; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Membership &amp; Upload Payment Proof</a>
         </div>
         <p style="text-align: center; font-size: 12px; color: #999; margin-top: 12px;">Keep this email — it's your link back to check your membership status and upload proof of payment.</p>
         ` : ""}
@@ -282,7 +282,7 @@ export const getPaymentProofUploadedTemplate = (order: any, region?: Region) => 
           </a>
         </div>
         <div style="text-align: center; margin-top: 30px;">
-          <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Review Order</a>
+          <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: {{PRIMARY_COLOR}}; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Review Order</a>
         </div>
       </div>
     </div>
@@ -294,7 +294,7 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
   const { subtotal, shipping } = moneyBreakdown(order);
   let statusMessage = "";
   let icon = "📦";
-  let color = "#5D4037";
+  let color = "{{PRIMARY_COLOR}}";
 
   switch (status) {
     case "Processing":
@@ -306,7 +306,7 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
       icon = "🚚";
       break;
     case "Delivered":
-      statusMessage = "Your order has been delivered. We hope you enjoy your Truly Didas products!";
+      statusMessage = "Your order has been delivered. We hope you enjoy your {{STORE_NAME}} products!";
       icon = "🎉";
       color = "#2E7D32";
       break;
@@ -332,7 +332,7 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
         <img src="${item.image || 'https://via.placeholder.com/40'}" alt="${item.title}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #eee;" />
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee;">
-        <div style="font-weight: bold; color: #5D4037; font-size: 14px;">${item.title || (item.product?.title ? item.product.title : "Product")}</div>
+        <div style="font-weight: bold; color: {{PRIMARY_COLOR}}; font-size: 14px;">${item.title || (item.product?.title ? item.product.title : "Product")}</div>
         ${item.size && item.size !== "N/A" ? `<div style="font-size: 11px; color: #888;">Size: ${item.size}</div>` : ""}
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center; font-size: 14px;">${item.quantity}</td>
@@ -345,7 +345,8 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: ${color}; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 24px; letter-spacing: 1px; text-transform: uppercase;">Truly Didas & Co.</h1>
+        <h1 style="color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 1px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
       </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
         <div style="text-align: center; margin-bottom: 25px;">
@@ -358,16 +359,16 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
         
         ${reason ? `
         <div style="background-color: #FFF8F1; padding: 20px; margin: 25px 0; border-radius: 8px; border-left: 4px solid #F57C00;">
-          <p style="margin: 0; font-weight: bold; color: #E65100; font-size: 14px; text-transform: uppercase;">Note from Truly Didas:</p>
-          <p style="margin: 10px 0 0 0; color: #5D4037;">${reason}</p>
+          <p style="margin: 0; font-weight: bold; color: #E65100; font-size: 14px; text-transform: uppercase;">Note from {{STORE_NAME}}:</p>
+          <p style="margin: 10px 0 0 0; color: {{PRIMARY_COLOR}};">${reason}</p>
         </div>
         ` : ""}
 
         <div style="margin-top: 30px; text-align: left;">
-          <h3 style="border-bottom: 2px solid #F5E6D3; padding-bottom: 8px; color: #5D4037; font-size: 16px;">Order Summary</h3>
+          <h3 style="border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; color: {{PRIMARY_COLOR}}; font-size: 16px;">Order Summary</h3>
           <table style="width: 100%; border-collapse: collapse;">
             <thead>
-              <tr style="background-color: #FDFBF9;">
+              <tr style="background-color: #f8fafc;">
                 <th colspan="2" style="padding: 10px; text-align: left; color: #888; font-size: 12px; text-transform: uppercase;">Item</th>
                 <th style="padding: 10px; text-align: center; color: #888; font-size: 12px; text-transform: uppercase;">Qty</th>
                 <th style="padding: 10px; text-align: right; color: #888; font-size: 12px; text-transform: uppercase;">Price</th>
@@ -389,20 +390,20 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
               ` : ""}
               <tr>
                 <td colspan="3" style="padding: 15px 12px; text-align: right; font-weight: bold;">Order Total</td>
-                <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 18px;">${money((order.totalAmount || 0))}</td>
+                <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: {{PRIMARY_COLOR}}; font-size: 18px;">${money((order.totalAmount || 0))}</td>
               </tr>
             </tfoot>
           </table>
         </div>
 
         ${status === "Shipped" && trackingInfo?.trackingNumber ? `
-            <div style="background-color: #FDFBF9; padding: 25px; margin: 25px 0; border-radius: 8px; border: 1px solid #F5E6D3; text-align: left;">
-                <p style="margin: 0; font-weight: bold; color: #5D4037; text-transform: uppercase; font-size: 14px;">Tracking Information</p>
+            <div style="background-color: #f8fafc; padding: 25px; margin: 25px 0; border-radius: 8px; border: 1px solid #e2e8f0; text-align: left;">
+                <p style="margin: 0; font-weight: bold; color: {{PRIMARY_COLOR}}; text-transform: uppercase; font-size: 14px;">Tracking Information</p>
                 <div style="margin-top: 15px; font-size: 14px;">
                   <p style="margin: 5px 0;"><strong>Carrier:</strong> ${trackingInfo.carrier}</p>
                   <p style="margin: 5px 0;"><strong>Tracking #:</strong> <span style="font-family: monospace; font-size: 16px;">${trackingInfo.trackingNumber}</span></p>
                 </div>
-                ${trackingInfo.trackingUrl ? `<div style="margin-top: 20px;"><a href="${trackingInfo.trackingUrl}" style="background-color: #5D4037; color: #F5E6D3; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px; display: inline-block;">Track Shipment</a></div>` : ""}
+                ${trackingInfo.trackingUrl ? `<div style="margin-top: 20px;"><a href="${trackingInfo.trackingUrl}" style="background-color: {{PRIMARY_COLOR}}; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px; display: inline-block;">Track Shipment</a></div>` : ""}
             </div>
         ` : ""}
 
@@ -411,7 +412,7 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
         </div>
       </div>
       <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">
-        &copy; ${new Date().getFullYear()} Truly Didas & Co. All rights reserved.
+        &copy; ${new Date().getFullYear()} {{STORE_NAME}} All rights reserved.
       </div>
     </div>
     `;
@@ -436,15 +437,15 @@ export const getWholesaleConfirmationTemplate = (request: any, region?: Region) 
     : "N/A";
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
-      <div style="background-color: #5D4037; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">Truly Didas & Co.</h1>
-        <p style="color: #BDA38F; margin: 10px 0 0 0; font-size: 14px;">Pure. Traditional. Authentic.</p>
-      </div>
+      <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
+              </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
-        <h2 style="color: #5D4037; border-bottom: 1px solid #F5E6D3; padding-bottom: 10px; margin-top: 0;">Wholesale Request Received</h2>
+        <h2 style="color: {{PRIMARY_COLOR}}; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">Wholesale Request Received</h2>
         <p>Hi <strong>${request.contactName || "there"}</strong>,</p>
         <p>Thank you for your wholesale request. We've received it and will review it shortly. You'll receive an email update when your request is reviewed, approved, or completed.</p>
-        <div style="background-color: #FDFBF9; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #F5E6D3;">
+        <div style="background-color: #f8fafc; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #e2e8f0;">
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Request ID</span><br/><strong>#${requestIdShort}</strong></td>
@@ -455,20 +456,20 @@ export const getWholesaleConfirmationTemplate = (request: any, region?: Region) 
         </div>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px;">
           <thead>
-            <tr style="background-color: #FDFBF9; border-bottom: 2px solid #F5E6D3;">
-              <th style="padding: 12px; text-align: left; color: #5D4037; font-size: 14px;">Item</th>
-              <th style="padding: 12px; text-align: center; color: #5D4037; font-size: 14px;">Qty</th>
-              <th style="padding: 12px; text-align: right; color: #5D4037; font-size: 14px;">Unit</th>
-              <th style="padding: 12px; text-align: right; color: #5D4037; font-size: 14px;">Total</th>
+            <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+              <th style="padding: 12px; text-align: left; color: {{PRIMARY_COLOR}}; font-size: 14px;">Item</th>
+              <th style="padding: 12px; text-align: center; color: {{PRIMARY_COLOR}}; font-size: 14px;">Qty</th>
+              <th style="padding: 12px; text-align: right; color: {{PRIMARY_COLOR}}; font-size: 14px;">Unit</th>
+              <th style="padding: 12px; text-align: right; color: {{PRIMARY_COLOR}}; font-size: 14px;">Total</th>
             </tr>
           </thead>
           <tbody>${productsHtml}</tbody>
         </table>
         <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid #eee; text-align: center;">
-          <p style="font-size: 14px; color: #888;">Questions? Visit our <a href="{{STORE_URL}}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a> or reply to this email.</p>
+          <p style="font-size: 14px; color: #888;">Questions? Visit our <a href="{{STORE_URL}}/contact" style="color: {{PRIMARY_COLOR}}; text-decoration: underline;">Contact Page</a> or reply to this email.</p>
         </div>
       </div>
-      <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">&copy; ${new Date().getFullYear()} Truly Didas & Co. All rights reserved.</div>
+      <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">&copy; ${new Date().getFullYear()} {{STORE_NAME}} All rights reserved.</div>
     </div>
   `;
 };
@@ -477,25 +478,25 @@ export const getCouponSentTemplate = (customerName: string, code: string) => {
   const storeUrl = "{{STORE_URL}}";
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
-      <div style="background-color: #5D4037; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">Truly Didas & Co.</h1>
-        <p style="color: #BDA38F; margin: 10px 0 0 0; font-size: 14px;">Pure. Traditional. Authentic.</p>
-      </div>
+      <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
+              </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
-        <h2 style="color: #5D4037; border-bottom: 1px solid #F5E6D3; padding-bottom: 10px; margin-top: 0;">A Gift Just for You</h2>
+        <h2 style="color: {{PRIMARY_COLOR}}; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">A Gift Just for You</h2>
         <p>Hi <strong>${customerName}</strong>,</p>
         <p>Thank you for being a valued customer. We've attached a special promotion code you can use on your next order.</p>
-        <div style="background-color: #FDFBF9; padding: 24px; margin: 25px 0; border-radius: 8px; border: 2px dashed #F5E6D3; text-align: center;">
+        <div style="background-color: #f8fafc; padding: 24px; margin: 25px 0; border-radius: 8px; border: 2px dashed #cbd5e1; text-align: center;">
           <p style="margin: 0 0 8px 0; font-size: 12px; color: #888; text-transform: uppercase;">Your promo code</p>
-          <p style="margin: 0; font-size: 24px; font-weight: bold; color: #5D4037; letter-spacing: 2px;">${code}</p>
+          <p style="margin: 0; font-size: 24px; font-weight: bold; color: {{PRIMARY_COLOR}}; letter-spacing: 2px;">${code}</p>
         </div>
         <p style="font-size: 14px; color: #666;">Enter this code at checkout to apply your discount. We look forward to serving you again.</p>
         <div style="margin-top: 30px; text-align: center;">
-          <a href="${storeUrl}" style="display: inline-block; background-color: #5D4037; color: #F5E6D3; padding: 12px 25px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px;">Shop Now</a>
+          <a href="${storeUrl}" style="display: inline-block; background-color: {{PRIMARY_COLOR}}; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px;">Shop Now</a>
         </div>
       </div>
       <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">
-        &copy; ${new Date().getFullYear()} Truly Didas & Co. All rights reserved.
+        &copy; ${new Date().getFullYear()} {{STORE_NAME}} All rights reserved.
       </div>
     </div>
   `;
@@ -510,7 +511,7 @@ export const getWholesaleStatusUpdateTemplate = (
   const { money } = formatterFor(region);
   let statusMessage = "";
   let icon = "📦";
-  let color = "#5D4037";
+  let color = "{{PRIMARY_COLOR}}";
 
   switch (newStatus) {
     case "reviewed":
@@ -560,9 +561,9 @@ export const getWholesaleStatusUpdateTemplate = (
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: ${color}; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #F5E6D3; margin: 0; font-size: 24px; letter-spacing: 1px; text-transform: uppercase;">Truly Didas & Co.</h1>
-        <p style="color: #BDA38F; margin: 10px 0 0 0; font-size: 14px;">Pure. Traditional. Authentic.</p>
-      </div>
+        <h1 style="color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 1px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        {{STORE_SLOGAN_HTML}}
+              </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
         <div style="text-align: center; margin-bottom: 25px;">
           <div style="font-size: 48px; margin-bottom: 10px;">${icon}</div>
@@ -572,11 +573,11 @@ export const getWholesaleStatusUpdateTemplate = (
         <p style="font-size: 16px;">${statusMessage}</p>
         ${adminNotes ? `
         <div style="background-color: #FFF8F1; padding: 20px; margin: 25px 0; border-radius: 8px; border-left: 4px solid #F57C00;">
-          <p style="margin: 0; font-weight: bold; color: #E65100; font-size: 14px; text-transform: uppercase;">Note from Truly Didas:</p>
-          <p style="margin: 10px 0 0 0; color: #5D4037;">${adminNotes}</p>
+          <p style="margin: 0; font-weight: bold; color: #E65100; font-size: 14px; text-transform: uppercase;">Note from {{STORE_NAME}}:</p>
+          <p style="margin: 10px 0 0 0; color: {{PRIMARY_COLOR}};">${adminNotes}</p>
         </div>
         ` : ""}
-        <div style="background-color: #FDFBF9; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #F5E6D3;">
+        <div style="background-color: #f8fafc; padding: 20px; margin: 25px 0; border-radius: 8px; border: 1px solid #e2e8f0;">
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Request ID</span><br/><strong>#${requestIdShort}</strong></td>
@@ -585,10 +586,10 @@ export const getWholesaleStatusUpdateTemplate = (
           </table>
         </div>
         <div style="margin-top: 25px;">
-          <h3 style="border-bottom: 2px solid #F5E6D3; padding-bottom: 8px; color: #5D4037; font-size: 16px;">Products</h3>
+          <h3 style="border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; color: {{PRIMARY_COLOR}}; font-size: 16px;">Products</h3>
           <table style="width: 100%; border-collapse: collapse;">
             <thead>
-              <tr style="background-color: #FDFBF9;">
+              <tr style="background-color: #f8fafc;">
                 <th style="padding: 10px; text-align: left; color: #888; font-size: 12px; text-transform: uppercase;">Item</th>
                 <th style="padding: 10px; text-align: center; color: #888; font-size: 12px; text-transform: uppercase;">Qty</th>
                 <th style="padding: 10px; text-align: right; color: #888; font-size: 12px; text-transform: uppercase;">Unit</th>
@@ -601,11 +602,11 @@ export const getWholesaleStatusUpdateTemplate = (
           </table>
         </div>
         <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid #eee; text-align: center;">
-          <p style="font-size: 14px; color: #888;">Questions? Reply to this email or visit our <a href="{{STORE_URL}}/contact" style="color: #5D4037; text-decoration: underline;">Contact Page</a>.</p>
+          <p style="font-size: 14px; color: #888;">Questions? Reply to this email or visit our <a href="{{STORE_URL}}/contact" style="color: {{PRIMARY_COLOR}}; text-decoration: underline;">Contact Page</a>.</p>
         </div>
       </div>
       <div style="padding: 20px; text-align: center; font-size: 12px; color: #AAA;">
-        &copy; ${new Date().getFullYear()} Truly Didas & Co. All rights reserved.
+        &copy; ${new Date().getFullYear()} {{STORE_NAME}} All rights reserved.
       </div>
     </div>
   `;

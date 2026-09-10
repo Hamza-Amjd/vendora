@@ -36,6 +36,17 @@ export const POST = async (req: NextRequest) => {
       const session = event.data.object as any;
       console.log("Stripe Webhook: checkout.session.completed", session.id);
 
+      // Verify that this checkout session belongs to the current tenant.
+      // In multi-tenant environments where stores may share a Stripe account,
+      // Stripe broadcasts events to all registered webhook endpoints on that account.
+      const eventTenantSlug = session.metadata?.tenant || session.metadata?.tenantSlug;
+      if (eventTenantSlug && eventTenantSlug !== ctx.tenant.slug) {
+        console.log(
+          `[webhooks] Skipping session ${session.id}: belongs to tenant '${eventTenantSlug}', but received at tenant '${ctx.tenant.slug}'`
+        );
+        return new NextResponse("Ignored: event belongs to different tenant", { status: 200 });
+      }
+
       // Pantry Club / subscription checkouts — recorded as Subscription docs, not Orders,
       // since recurring billing is Stripe-only and shown as its own admin section.
       if (session.mode === "subscription" || session.metadata?.orderType === "subscription") {
@@ -101,6 +112,29 @@ export const POST = async (req: NextRequest) => {
 
       const lineItems = retrieveSession?.line_items?.data || [];
       console.log(`Processing ${lineItems.length} line items`);
+
+      // Fallback tenant verification for legacy sessions where metadata.tenant was not stamped:
+      // If product IDs are present in regular line items but none exist in this store's Product collection,
+      // the order was placed on a different store sharing the same Stripe account.
+      if (!eventTenantSlug && session.metadata?.orderType !== "custom") {
+        const productIds = lineItems
+          .map((item: any) => {
+            const prod = item.price?.product;
+            const meta = typeof prod === "object" ? prod?.metadata : {};
+            return meta?.productId;
+          })
+          .filter((id: any) => id && mongoose.Types.ObjectId.isValid(id));
+
+        if (productIds.length > 0) {
+          const matchingCount = await Product.countDocuments({ _id: { $in: productIds } });
+          if (matchingCount === 0) {
+            console.warn(
+              `[webhooks] Skipping session ${session.id}: none of product IDs [${productIds.join(", ")}] exist in store '${ctx.tenant.slug}'`
+            );
+            return new NextResponse("Ignored: products do not belong to this tenant", { status: 200 });
+          }
+        }
+      }
 
       const orderItems = await Promise.all(lineItems.map(async (item: any) => {
         const productData = item.price.product;

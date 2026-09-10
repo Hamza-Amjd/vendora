@@ -119,6 +119,7 @@ export const DEFAULT_BRANDING = {
   logoUrl: "",
   faviconUrl: "",
   primaryColor: "#0f172a",
+  slogan: "",
 };
 
 export const DEFAULT_FEATURES: Record<string, boolean> = {
@@ -138,6 +139,7 @@ export function tenantBranding(tenant: TenantDoc) {
     logoUrl: tenant.branding?.logoUrl || "",
     faviconUrl: tenant.branding?.faviconUrl || "",
     primaryColor: tenant.branding?.primaryColor || DEFAULT_BRANDING.primaryColor,
+    slogan: tenant.branding?.slogan || "",
   };
 }
 

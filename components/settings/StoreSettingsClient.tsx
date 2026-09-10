@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { CldUploadWidget } from "next-cloudinary";
-import { AlertCircle, Loader2, Save, Trash, UploadCloud } from "lucide-react";
+import { AlertCircle, Loader2, Palette, Save, Trash, UploadCloud } from "lucide-react";
 import toast from "react-hot-toast";
 
 import EnvImportEditor from "@/components/settings/EnvImportEditor";
@@ -21,7 +21,7 @@ import {
 
 type SecretState = { set: boolean; hint: string };
 
-const EMPTY_BRANDING = { displayName: "", logoUrl: "", faviconUrl: "", primaryColor: "#0f172a" };
+const EMPTY_BRANDING = { displayName: "", logoUrl: "", faviconUrl: "", primaryColor: "#0f172a", slogan: "" };
 const EMPTY_CLOUDINARY = { cloudName: "", uploadPreset: "" };
 const EMPTY_DEV = { dbName: "", storeUrl: "" };
 
@@ -37,7 +37,7 @@ type TenantConfig = {
   slug: string;
   name: string;
   environment: "development" | "production";
-  branding: { displayName: string; logoUrl: string; faviconUrl: string; primaryColor: string };
+  branding: { displayName: string; logoUrl: string; faviconUrl: string; primaryColor: string; slogan: string };
   storeUrl: string;
   allowedOrigins: string[];
   cloudinary: { cloudName: string; uploadPreset: string };
@@ -194,6 +194,16 @@ const StoreSettingsClient = () => {
             <Input id="name" value={config.name} onChange={(e) => set({ name: e.target.value })} />
           </div>
           <div className="space-y-1.5">
+            <Label htmlFor="slogan">Store slogan / Tagline</Label>
+            <Input
+              id="slogan"
+              value={config.branding.slogan || ""}
+              placeholder="e.g. Sleep in heavenly peace"
+              onChange={(e) => set({ branding: { ...config.branding, slogan: e.target.value } })}
+            />
+            <p className="text-[11px] text-slate-500">Appears below your store name in email headers.</p>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="storeUrl">Storefront URL</Label>
             <Input
               id="storeUrl"
@@ -281,6 +291,95 @@ const StoreSettingsClient = () => {
                 onChange={(e) => set({ branding: { ...config.branding, logoUrl: e.target.value } })}
                 className="font-mono text-xs flex-1"
               />
+            </div>
+          </div>
+
+          {/* Brand Theme Color */}
+          <div className="space-y-2 sm:col-span-2 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="primaryColor" className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                  <Palette className="h-4 w-4 text-slate-600" />
+                  Brand Theme Color
+                </Label>
+                <p className="text-[11px] text-slate-500">
+                  Custom color used in customer emails (header banner, buttons, totals) and brand accents instead of default brown.
+                </p>
+              </div>
+              <div
+                className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-white shadow-2xs flex items-center gap-1.5 transition-colors"
+                style={{ backgroundColor: config.branding.primaryColor || "#0f172a" }}
+              >
+                <span>Email Header Preview</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 mt-1.5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  id="primaryColorPicker"
+                  value={config.branding.primaryColor || "#0f172a"}
+                  onChange={(e) => set({ branding: { ...config.branding, primaryColor: e.target.value } })}
+                  className="h-9 w-11 rounded-md border border-slate-200 cursor-pointer p-0.5 bg-white shadow-2xs"
+                  title="Choose brand color"
+                />
+                <Input
+                  id="primaryColor"
+                  value={config.branding.primaryColor || "#0f172a"}
+                  placeholder="#0f172a"
+                  onChange={(e) => set({ branding: { ...config.branding, primaryColor: e.target.value } })}
+                  className="font-mono text-xs w-32 uppercase"
+                />
+              </div>
+
+              {/* Preset swatches */}
+              <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
+                <span className="text-[11px] text-slate-400 mr-1">Presets:</span>
+                {[
+                  { name: "Slate", hex: "#0f172a" },
+                  { name: "Indigo", hex: "#4f46e5" },
+                  { name: "Blue", hex: "#2563eb" },
+                  { name: "Emerald", hex: "#059669" },
+                  { name: "Rose", hex: "#e11d48" },
+                  { name: "Amber", hex: "#d97706" },
+                  { name: "Brown", hex: "#5d4037" },
+                ].map((preset) => (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    title={preset.name}
+                    onClick={() => set({ branding: { ...config.branding, primaryColor: preset.hex } })}
+                    className="h-6 w-6 rounded-full border border-slate-200 cursor-pointer shadow-2xs transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-slate-400"
+                    style={{ backgroundColor: preset.hex }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Live Email Header Banner Preview */}
+            <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 shadow-2xs">
+              <div className="px-3 py-1 bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-semibold text-slate-500 tracking-wider flex items-center justify-between">
+                <span>Email Header Preview</span>
+                <span className="text-[10px] text-slate-400 font-normal">Customer confirmation & alert email style</span>
+              </div>
+              <div
+                className="p-6 text-center text-white transition-colors"
+                style={{ backgroundColor: config.branding.primaryColor || "#0f172a" }}
+              >
+                <div className="text-xl font-bold tracking-wider uppercase">
+                  {config.name || "STORE NAME"}
+                </div>
+                {config.branding.slogan ? (
+                  <p className="mt-1.5 text-xs text-white/85 tracking-wide">
+                    {config.branding.slogan}
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-xs text-white/50 italic">
+                    (No slogan set — add one above to display in email headers)
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>

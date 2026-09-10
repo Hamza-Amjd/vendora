@@ -122,6 +122,7 @@ export async function PATCH(request: NextRequest) {
       logoUrl: String(body.branding.logoUrl || ""),
       faviconUrl: String(body.branding.faviconUrl || ""),
       primaryColor: String(body.branding.primaryColor || "#0f172a"),
+      slogan: String(body.branding.slogan || ""),
     };
   }
   if (body.features && typeof body.features === "object") {

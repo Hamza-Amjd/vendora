@@ -24,6 +24,7 @@ const tenantSchema = new mongoose.Schema(
       logoUrl: { type: String, default: "" },
       faviconUrl: { type: String, default: "" },
       primaryColor: { type: String, default: "#0f172a" },
+      slogan: { type: String, default: "" },
     },
 
     storeUrl: { type: String, default: "" },
@@ -114,6 +115,7 @@ export type AdminUserDoc = mongoose.InferSchemaType<typeof adminUserSchema> & { 
 
 /** Models bound to the control-plane database. */
 export async function platformModels() {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const db = await useDatabase(PLATFORM_DB_NAME);
   return {
     Tenant: db.models.Tenant || db.model("Tenant", tenantSchema),
