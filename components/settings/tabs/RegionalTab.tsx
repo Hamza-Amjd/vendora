@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,8 @@ import {
   currencyMeta,
   formatMoney,
   formatStoreDate,
+  getLocalesForCurrency,
+  isValidLocale,
 } from "@/lib/currency";
 import { Callout, Field, Section } from "./ui";
 import type { TabProps } from "./types";
@@ -18,6 +21,10 @@ const RegionalTab = ({ settings, update }: TabProps) => {
   const { region } = settings;
   const meta = currencyMeta(region.currency);
   const stripeUnsupported = !meta.stripeSupported && settings.checkoutMethod === "stripe";
+
+  const availableLocales = getLocalesForCurrency(region.currency);
+  const isPreset = availableLocales.some((opt) => opt.value === region.locale);
+  const [customMode, setCustomMode] = useState(!isPreset);
 
   const setRegion = (patch: Partial<typeof region>) =>
     update({ region: { ...region, ...patch } });
@@ -35,13 +42,12 @@ const RegionalTab = ({ settings, update }: TabProps) => {
               value={region.currency}
               onChange={(e) => {
                 const currency = e.target.value;
-                // Move the locale along with the currency unless it was set by
-                // hand, so picking EUR immediately formats as 1.234,56 €.
-                const followedDefault = region.locale === meta.defaultLocale;
+                const nextMeta = currencyMeta(currency);
                 setRegion({
                   currency,
-                  locale: followedDefault ? currencyMeta(currency).defaultLocale : region.locale,
+                  locale: nextMeta.defaultLocale,
                 });
+                setCustomMode(false);
               }}
               className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
             >
@@ -53,13 +59,47 @@ const RegionalTab = ({ settings, update }: TabProps) => {
             </select>
           </Field>
 
-          <Field label="Locale" htmlFor="locale" hint="Number and date formatting.">
-            <Input
-              id="locale"
-              value={region.locale}
-              placeholder={meta.defaultLocale}
-              onChange={(e) => setRegion({ locale: e.target.value })}
-            />
+          <Field
+            label="Locale"
+            htmlFor="locale-select"
+            hint="Number and date formatting."
+          >
+            <select
+              id="locale-select"
+              value={customMode || !isPreset ? "custom" : region.locale}
+              onChange={(e) => {
+                if (e.target.value === "custom") {
+                  setCustomMode(true);
+                } else {
+                  setCustomMode(false);
+                  setRegion({ locale: e.target.value });
+                }
+              }}
+              className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+            >
+              {availableLocales.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+              <option value="custom">Custom locale tag...</option>
+            </select>
+
+            {(customMode || !isPreset) && (
+              <div className="mt-2 space-y-1">
+                <Input
+                  id="locale-custom"
+                  value={region.locale}
+                  placeholder={meta.defaultLocale}
+                  onChange={(e) => setRegion({ locale: e.target.value })}
+                />
+                {!isValidLocale(region.locale) && region.locale.length > 0 && (
+                  <p className="text-xs text-amber-600">
+                    Invalid language tag. Preview will fallback safely until a valid tag is entered.
+                  </p>
+                )}
+              </div>
+            )}
           </Field>
 
           <Field

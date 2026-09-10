@@ -92,9 +92,97 @@ export function stripeCurrency(currency: string): string {
   return normalizeCurrency(currency).toLowerCase();
 }
 
+export type LocaleOption = {
+  value: string;
+  label: string;
+};
+
+export const COMMON_LOCALES_BY_CURRENCY: Record<string, LocaleOption[]> = {
+  EUR: [
+    { value: "en-IE", label: "en-IE (English - Ireland · €1,234.56)" },
+    { value: "de-DE", label: "de-DE (German - Germany · 1.234,56 €)" },
+    { value: "fr-FR", label: "fr-FR (French - France · 1 234,56 €)" },
+    { value: "es-ES", label: "es-ES (Spanish - Spain · 1.234,56 €)" },
+    { value: "it-IT", label: "it-IT (Italian - Italy · 1.234,56 €)" },
+    { value: "nl-NL", label: "nl-NL (Dutch - Netherlands · € 1.234,56)" },
+    { value: "en-DE", label: "en-DE (English - Germany · 1,234.56 €)" },
+    { value: "en-GB", label: "en-GB (English - UK format · €1,234.56)" },
+    { value: "en-US", label: "en-US (English - US format · €1,234.56)" },
+  ],
+  USD: [
+    { value: "en-US", label: "en-US (English - United States · $1,234.56)" },
+    { value: "es-US", label: "es-US (Spanish - United States · $1.234,56)" },
+  ],
+  CAD: [
+    { value: "en-CA", label: "en-CA (English - Canada · $1,234.56)" },
+    { value: "fr-CA", label: "fr-CA (French - Canada · 1 234,56 $)" },
+  ],
+  GBP: [
+    { value: "en-GB", label: "en-GB (English - United Kingdom · £1,234.56)" },
+  ],
+  AUD: [
+    { value: "en-AU", label: "en-AU (English - Australia · $1,234.56)" },
+  ],
+  AED: [
+    { value: "ar-AE", label: "ar-AE (Arabic - UAE · د.إ.‏ 1,234.56)" },
+    { value: "en-AE", label: "en-AE (English - UAE · AED 1,234.56)" },
+  ],
+  INR: [
+    { value: "en-IN", label: "en-IN (English - India · ₹1,234.56)" },
+    { value: "hi-IN", label: "hi-IN (Hindi - India · ₹1,234.56)" },
+  ],
+  PKR: [
+    { value: "en-PK", label: "en-PK (English - Pakistan · PKR 1,234.56)" },
+    { value: "ur-PK", label: "ur-PK (Urdu - Pakistan · PKR 1,234.56)" },
+  ],
+  JPY: [
+    { value: "ja-JP", label: "ja-JP (Japanese - Japan · ¥1,234)" },
+    { value: "en-JP", label: "en-JP (English - Japan · ¥1,234)" },
+  ],
+  KRW: [
+    { value: "ko-KR", label: "ko-KR (Korean - South Korea · ₩1,234)" },
+    { value: "en-KR", label: "en-KR (English - South Korea · ₩1,234)" },
+  ],
+};
+
+export function getLocalesForCurrency(currency: string): LocaleOption[] {
+  const norm = normalizeCurrency(currency);
+  return (
+    COMMON_LOCALES_BY_CURRENCY[norm] || [
+      { value: currencyMeta(norm).defaultLocale, label: currencyMeta(norm).defaultLocale },
+    ]
+  );
+}
+
+export function isValidLocale(locale?: string | null): boolean {
+  if (!locale || typeof locale !== "string") return false;
+  try {
+    Intl.NumberFormat.supportedLocalesOf(locale.trim());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Intl.NumberFormat construction is not free and these run inside table cell
 // renderers, so keep one instance per currency+locale pair.
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
+function createSafeNumberFormatter(
+  locale: string,
+  options: Intl.NumberFormatOptions,
+  fallbackLocale: string
+): Intl.NumberFormat {
+  try {
+    return new Intl.NumberFormat(locale, options);
+  } catch {
+    try {
+      return new Intl.NumberFormat(fallbackLocale, options);
+    } catch {
+      return new Intl.NumberFormat("en-US", options);
+    }
+  }
+}
 
 export function formatMoney(
   amount: number | null | undefined,
@@ -104,18 +192,22 @@ export function formatMoney(
 ): string {
   const currency = normalizeCurrency(region.currency);
   const meta = currencyMeta(currency);
-  const locale = region.locale || meta.defaultLocale;
+  const locale = region.locale?.trim() || meta.defaultLocale;
   const digits = options.fractionDigits ?? meta.decimals;
   const key = `${currency}|${locale}|${digits}`;
 
   let formatter = moneyFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
+    formatter = createSafeNumberFormatter(
+      locale,
+      {
+        style: "currency",
+        currency,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      },
+      meta.defaultLocale
+    );
     moneyFormatters.set(key, formatter);
   }
 
@@ -129,14 +221,19 @@ export function formatMoney(
  */
 export function currencySymbol(region: Partial<Region> = {}): string {
   const currency = normalizeCurrency(region.currency);
-  const locale = region.locale || currencyMeta(currency).defaultLocale;
-  const parts = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).formatToParts(0);
-  return parts.find((p) => p.type === "currency")?.value ?? currency;
+  const meta = currencyMeta(currency);
+  const locale = region.locale?.trim() || meta.defaultLocale;
+  try {
+    const parts = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).formatToParts(0);
+    return parts.find((p) => p.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
+  }
 }
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -150,11 +247,21 @@ export function formatStoreDate(
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
-  const key = `${locale}|${JSON.stringify(options)}`;
+  const safeLocale = String(locale || "").trim() || DEFAULT_REGION.locale;
+  const key = `${safeLocale}|${JSON.stringify(options)}`;
   let formatter = dateFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, options);
+    try {
+      formatter = new Intl.DateTimeFormat(safeLocale, options);
+    } catch {
+      try {
+        formatter = new Intl.DateTimeFormat(DEFAULT_REGION.locale, options);
+      } catch {
+        formatter = new Intl.DateTimeFormat("en-US", options);
+      }
+    }
     dateFormatters.set(key, formatter);
   }
   return formatter.format(date);
 }
+
