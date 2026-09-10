@@ -4,6 +4,7 @@ import {
   Clock,
   Plus,
   Receipt,
+  ShieldCheck,
   ShoppingBag,
   TrendingDown,
   TrendingUp,
@@ -18,6 +19,7 @@ import RecentOrders from "@/components/dashboard/RecentOrders";
 import OrderStatusBreakdown from "@/components/dashboard/OrderStatusBreakdown";
 import TopProducts from "@/components/dashboard/TopProducts";
 import LowStock from "@/components/dashboard/LowStock";
+import StorePickerGrid from "@/components/dashboard/StorePickerGrid";
 import {
   getDashboardSummary,
   type DashboardPeriod,
@@ -25,7 +27,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/currency";
-import { getSessionStoreConfig } from "@/lib/session-server";
+import { getCurrentSession, getSessionStoreConfig } from "@/lib/session-server";
+import { listTenants } from "@/lib/platform/tenants";
 
 const parsePeriod = (value: string | string[] | undefined): DashboardPeriod => {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -46,11 +49,43 @@ function TrendHint({ percent, up }: { percent: number; up: boolean }) {
   );
 }
 
+async function SuperadminHome({ username }: { username: string }) {
+  const stores = await listTenants();
+
+  return (
+    <DashboardPageFrame
+      title={`Welcome, ${username}`}
+      description="You're signed in with platform-wide access. Pick a store to view its dashboard, or manage admin accounts."
+      contentClassName="space-y-6 p-4 sm:p-5"
+      action={
+        <Button asChild className="w-full bg-violet-600 text-white hover:bg-violet-700 sm:w-auto">
+          <Link href="/super-admin">
+            <ShieldCheck className="mr-2 h-4 w-4" />
+            Open Super Admin
+          </Link>
+        </Button>
+      }
+    >
+      <div>
+        <h2 className="mb-3 text-sm font-semibold text-slate-700">
+          Stores ({stores.length})
+        </h2>
+        <StorePickerGrid stores={stores} />
+      </div>
+    </DashboardPageFrame>
+  );
+}
+
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ period?: string | string[] }>;
 }) {
+  const session = await getCurrentSession();
+  if (session?.isSuperadmin && !session.tenant) {
+    return <SuperadminHome username={session.username} />;
+  }
+
   const params = await searchParams;
   const period = parsePeriod(params.period);
   const [summary, { region }] = await Promise.all([

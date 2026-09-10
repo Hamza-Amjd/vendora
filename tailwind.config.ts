@@ -114,6 +114,15 @@ const config: Config = {
           DEFAULT: "#f1f5f9",
           foreground: "#0f172a",
         },
+        popover: {
+          DEFAULT: "#ffffff",
+          foreground: "#0f172a",
+        },
+        card: {
+          DEFAULT: "#ffffff",
+          foreground: "#0f172a",
+        },
+        border: "#e2e8f0",
         input: "#e2e8f0",
         ring: "#005EBE",
         background: "#ffffff",

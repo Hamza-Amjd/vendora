@@ -1136,11 +1136,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
 
                         <div className="space-y-2">
                           <FormLabel className="text-xs">
-                            Price adjustment ($)
+                            Size Price
                           </FormLabel>
                           <Input
                             type="number"
-                            placeholder="0"
+                            step="0.01"
+                            placeholder="e.g. 29.99 (0 = base price)"
                             value={size.priceChange}
                             onChange={(e) =>
                               handleSizeChange(

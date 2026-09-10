@@ -15,12 +15,16 @@ type TopBarProps = {
   storeName?: string;
   logoUrl?: string;
   environment?: "development" | "production";
+  isSuperadmin?: boolean;
+  currentStoreSlug?: string;
 };
 
 const TopBar = ({
   storeName,
   logoUrl,
   environment = "production",
+  isSuperadmin = false,
+  currentStoreSlug,
 }: TopBarProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -102,6 +106,8 @@ const TopBar = ({
             environment={environment}
             onNavigate={() => setIsOpen(false)}
             compact
+            isSuperadmin={isSuperadmin}
+            currentStoreSlug={currentStoreSlug}
           />
         </aside>
       </div>

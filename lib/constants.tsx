@@ -10,6 +10,7 @@ import {
   Settings,
   Store,
   Repeat,
+  ShieldCheck,
 } from "lucide-react";
 
 import type { JSX } from "react";
@@ -104,3 +105,15 @@ export const navSections: { title: string; items: NavItem[] }[] = [
     items: [navLinks[9], navLinks[10]],
   },
 ];
+
+/** Only rendered for superadmin sessions (tid === "*"); see NavPanel. */
+export const superadminNavSection: { title: string; items: NavItem[] } = {
+  title: "Platform",
+  items: [
+    {
+      url: "/super-admin",
+      icon: <ShieldCheck size={20} />,
+      label: "Super Admin",
+    },
+  ],
+};

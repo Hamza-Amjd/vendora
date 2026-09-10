@@ -39,6 +39,17 @@ export function invalidateTenant(slug?: string) {
   else cache.clear();
 }
 
+export type TenantSummary = { slug: string; name: string; status: "active" | "suspended" };
+
+/** Lightweight store directory - the superadmin store picker and the store switcher share this. */
+export async function listTenants(): Promise<TenantSummary[]> {
+  const { Tenant } = await platformModels();
+  const tenants = await Tenant.find({}, { slug: 1, name: 1, status: 1 })
+    .sort({ name: 1 })
+    .lean<TenantSummary[]>();
+  return tenants.map((t) => ({ slug: t.slug, name: t.name, status: t.status }));
+}
+
 /**
  * The database this tenant reads and writes.
  *

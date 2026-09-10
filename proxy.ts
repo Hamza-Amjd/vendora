@@ -81,6 +81,13 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Super Admin is scoped to superadmin sessions only (tid === "*", the
+  // ALL_TENANTS sentinel in lib/platform/models.ts - duplicated here rather
+  // than imported, since this file must stay free of Mongoose).
+  if (pathname.startsWith("/super-admin") && session.tid !== "*") {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
   return NextResponse.next();
 }
 

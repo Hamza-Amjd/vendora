@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getSessionFromRequest, type SessionPayload } from "./admin-auth";
+import { ALL_TENANTS } from "./platform/models";
 
 /**
  * Authorization for API routes.
@@ -36,6 +37,26 @@ export function requireAdmin(
     };
   }
   return { session, error: null };
+}
+
+/**
+ * Gate a superadmin-only handler (session scoped to every tenant, tid === "*").
+ *
+ *   const auth = requireSuperadmin(req);
+ *   if (auth.error) return auth.error;
+ */
+export function requireSuperadmin(
+  request: NextRequest
+): { session: SessionPayload; error: null } | { session: null; error: NextResponse } {
+  const auth = requireAdmin(request);
+  if (auth.error) return auth;
+  if (auth.session.tid !== ALL_TENANTS) {
+    return {
+      session: null,
+      error: NextResponse.json({ message: "Forbidden" }, { status: 403 }),
+    };
+  }
+  return auth;
 }
 
 /**

@@ -41,12 +41,16 @@ export default async function DashboardLayout({
               storeName={session?.tenant?.name}
               logoUrl={session?.tenant?.branding?.logoUrl || undefined}
               environment={environment}
+              isSuperadmin={session?.isSuperadmin}
+              currentStoreSlug={session?.tenant?.slug}
             />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
               <TopBar
                 storeName={session?.tenant?.name}
                 logoUrl={session?.tenant?.branding?.logoUrl || undefined}
                 environment={environment}
+                isSuperadmin={session?.isSuperadmin}
+                currentStoreSlug={session?.tenant?.slug}
               />
               <main className="flex-1 overflow-y-auto px-1 pb-1 md:px-2 md:pb-2 lg:px-3">
                 <StoreConfigProvider

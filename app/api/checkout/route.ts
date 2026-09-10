@@ -58,6 +58,12 @@ type CheckoutBody = {
   customProduct?: CustomProduct;
   mode?: "payment" | "subscription";
   subscriptionItems?: SubscriptionItem[];
+  pricing?: {
+    subtotal?: number;
+    shipping?: number;
+    tax?: number;
+    total?: number;
+  };
 };
 
 // Only allow https images (Stripe requirement)
@@ -114,16 +120,16 @@ function jsonError(req: NextRequest, message: string, status: number) {
   return withCors(req, NextResponse.json({ message }, { status }));
 }
 
-/** Unit price in the currency's minor units, after size adjustment and discount. */
+/** Unit price in the currency's minor units, matching the variant or cart item price. */
 function toUnitAmount(item: CartItem, currency: string) {
   const size = normalizeSize(item.size);
-  const base = Number(item.price ?? 0);
-  const sizeAdj = Number(size?.priceChange ?? 0);
+  const sizePrice = Number(size?.priceChange ?? 0);
+  const base = sizePrice > 0 ? sizePrice : Number(item.price ?? 0);
   const percent = Number(item.discount ?? 0);
 
   const discounted =
-    base + sizeAdj > 0
-      ? (base + sizeAdj) * (percent > 0 && percent < 100 ? (100 - percent) / 100 : 1)
+    base > 0
+      ? base * (percent > 0 && percent < 100 ? (100 - percent) / 100 : 1)
       : 0;
 
   return Math.max(1, toMinorUnits(discounted, currency));
@@ -200,6 +206,7 @@ export async function POST(req: NextRequest) {
       customProduct,
       mode = "payment",
       subscriptionItems = [],
+      pricing,
     }: CheckoutBody = body;
 
     const origin = req.headers.get("origin");
@@ -316,11 +323,13 @@ export async function POST(req: NextRequest) {
       // Handle regular cart items
       line_items = cartItems.map((item) => {
         const size = normalizeSize(item.size);
+        const sizeName = size?.name;
+        const displayName = sizeName ? `${item.title ?? "Item"} (${sizeName})` : (item.title ?? "Item");
         return {
           price_data: {
             currency,
             product_data: {
-              name: item.title ?? "Item",
+              name: displayName,
               images: httpsImageOrUndefined(item.media || item.images),
               metadata: {
                 productId: String(item._id || item.id || ""),
@@ -396,8 +405,34 @@ export async function POST(req: NextRequest) {
 
     // Shipping rates only when we collect a shipping address
     if (collectShipping) {
-      const shippingOptions = buildShippingOptions(config, subtotalMinor);
-      if (shippingOptions) sessionConfig.shipping_options = shippingOptions;
+      if (pricing && (pricing.shipping !== undefined || pricing.tax !== undefined)) {
+        const shippingFee = Math.max(0, Number(pricing.shipping || 0) + Number(pricing.tax || 0));
+        const feeMinor = toMinorUnits(shippingFee, region.currency);
+        const displayName =
+          shippingFee === 0
+            ? (region.currency.toUpperCase() === "EUR" ? "Kostenloser Versand" : "Free Shipping")
+            : (region.currency.toUpperCase() === "EUR" ? "Porto / Standardversand" : "Standard Shipping");
+
+        sessionConfig.shipping_options = [
+          {
+            shipping_rate_data: {
+              display_name: displayName,
+              type: "fixed_amount" as const,
+              fixed_amount: {
+                amount: feeMinor,
+                currency,
+              },
+              delivery_estimate: {
+                minimum: { unit: "business_day" as const, value: 2 },
+                maximum: { unit: "business_day" as const, value: 7 },
+              },
+            },
+          },
+        ];
+      } else {
+        const shippingOptions = buildShippingOptions(config, subtotalMinor);
+        if (shippingOptions) sessionConfig.shipping_options = shippingOptions;
+      }
     }
 
     const session = await createSessionWithTaxFallback(stripe, sessionConfig);
