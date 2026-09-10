@@ -16,6 +16,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ProductType } from "@/lib/types";
 import { formatMoney, type Region } from "@/lib/currency";
+import { PRODUCT_KIND_LABELS, type ProductKind } from "@/lib/product-kind";
+
+function productKindLabel(product: ProductType): string {
+  const parts: string[] = [];
+  if (product.type && product.type !== "standard") {
+    parts.push(PRODUCT_KIND_LABELS[product.type as ProductKind] || product.type);
+  }
+  if (product.isBundle) parts.push("Bundle");
+  if (product.isMixAndMatch) parts.push("Mix & Match");
+  return parts.join(" · ") || "Standard";
+}
 
 function ProductActions({ product }: { product: ProductType }) {
   return (
@@ -52,14 +63,19 @@ export function renderProductCard(product: ProductType, region: Region) {
               {product.title}
             </Link>
             <p className="text-xs text-slate-500">
-              {product.category || "Uncategorized"}
+              {[product.category, product.subcategory].filter(Boolean).join(" / ") || "Uncategorized"}
+              {product.type && product.type !== "standard"
+                ? ` · ${PRODUCT_KIND_LABELS[product.type as ProductKind] || product.type}`
+                : ""}
               {product.isBundle ? " · Bundle" : ""}
             </p>
           </div>
           <ProductActions product={product} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-slate-900">{formatMoney(product.price, region)}</p>
+          <p className="text-sm font-semibold text-slate-900">
+            {product.price != null ? formatMoney(product.price, region) : "—"}
+          </p>
           <StockStepper productId={product._id} stock={product.stock ?? 0} />
         </div>
       </div>
@@ -88,6 +104,8 @@ export function getColumns(region: Region): ColumnDef<ProductType>[] {
   {
     accessorKey: "category",
     header: "Category",
+    cell: ({ row }) =>
+      [row.original.category, row.original.subcategory].filter(Boolean).join(" / ") || "—",
   },
   {
     id: "sizes",
@@ -102,19 +120,20 @@ export function getColumns(region: Region): ColumnDef<ProductType>[] {
     accessorKey: "isBundle",
     header: "Type",
     meta: { hideOnMobile: true },
-    cell: ({ row }) => (row.original.isBundle ? "Bundle" : "Standard"),
+    cell: ({ row }) => productKindLabel(row.original),
   },
   {
     accessorKey: "collections",
     header: "Collections",
     meta: { hideOnMobile: true },
     cell: ({ row }) =>
-      row.original.collections.map((collection) => collection.title).join(", ") || "—",
+      row.original.collections?.map((collection) => collection.title).join(", ") || "—",
   },
   {
     accessorKey: "price",
     header: "Price",
-    cell: ({ row }) => formatMoney(row.original.price, region),
+    cell: ({ row }) =>
+      row.original.price != null ? formatMoney(row.original.price, region) : "—",
   },
   {
     accessorKey: "discount",

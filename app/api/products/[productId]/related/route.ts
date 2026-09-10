@@ -13,13 +13,18 @@ export const GET = async (req: NextRequest, props: { params: Promise<{ productId
       return new NextResponse(JSON.stringify({ message: "Product not found" }), { status: 404 })
     }
 
-    const relatedProducts = await Product.find({
+    const relatedQuery: Record<string, unknown> = {
       $or: [
         { category: product.category },
         { collections: { $in: product.collections }}
       ],
-      _id: { $ne: product._id } // Exclude the current product
-    })
+      _id: { $ne: product._id }
+    };
+    if (product.type && product.type !== "standard") {
+      relatedQuery.type = product.type;
+    }
+
+    const relatedProducts = await Product.find(relatedQuery);
 
     if (!relatedProducts) {
       return new NextResponse(JSON.stringify({ message: "No related products found" }), { status: 404 })

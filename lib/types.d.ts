@@ -1,3 +1,7 @@
+import type { ProductKind } from "./product-kind";
+
+export type { ProductKind };
+
 export type CollectionType = {
   _id: string;
   title: string;
@@ -10,6 +14,8 @@ export type CategoryType = {
   _id: string;
   name: string;
   image: string;
+  type?: ProductKind;
+  subs?: string[];
 }
 
 export type ProductSizeType = {
@@ -26,12 +32,15 @@ export type ProductType = {
   features: string[];
   sizeGuide: string;
   media: string[];
+  type?: ProductKind;
   category: string;
+  subcategory?: string;
   collections: CollectionType[];
   tags: string[];
   sizes: ProductSizeType[];
   colors: string[];
-  price: number;
+  material?: string[];
+  price?: number;
   wholesalePrice?: number;
   discount: number; // Now represents percentage
   createdAt: Date;

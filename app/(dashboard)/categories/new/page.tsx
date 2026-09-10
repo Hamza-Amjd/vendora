@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import CategoryForm from "@/components/categories/CategoryForm";
+import CategoryForm, { type CategoryFormValues } from "@/components/categories/CategoryForm";
 import DetailPageShell from "@/components/layout/DetailPageShell";
 import Loader from "@/components/custom ui/Loader";
 
@@ -12,7 +12,7 @@ const CreateCategory = () => {
 
   const [loading, setLoading] = useState(false);
 
-  const handleCreateCategory = async (data: { name: string; image: string }) => {
+  const handleCreateCategory = async (data: CategoryFormValues) => {
     try {
       setLoading(true);
       const res = await fetch("/api/categories", {

@@ -20,29 +20,57 @@ import { Input } from "@/components/ui/input";
 import ImageUpload from "../custom ui/ImageUpload";
 import FormSection from "@/components/layout/FormSection";
 import StickyFormActions from "@/components/layout/StickyFormActions";
+import MultiText from "../custom ui/MultiText";
 import { CategoryType } from "@/lib/types";
+import { useStoreConfig } from "@/components/providers/StoreConfigProvider";
+import { isProductFieldEnabled } from "@/lib/product-fields";
+import {
+  PRODUCT_KINDS,
+  PRODUCT_KIND_LABELS,
+  type ProductKind,
+} from "@/lib/product-kind";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const formSchema = z.object({
   name: z.string().min(2).max(50),
   image: z.string(),
+  type: z.enum(["standard", "custom", "blindbox"]),
+  subs: z.array(z.string()),
 });
+
+export type CategoryFormValues = z.infer<typeof formSchema>;
 
 interface CategoryFormProps {
   initialData?: CategoryType | null;
-  onSubmit?: (data: { name: string; image: string }) => void;
+  onSubmit?: (data: CategoryFormValues) => void;
 }
 
 const CategoryForm: React.FC<CategoryFormProps> = ({ initialData, onSubmit }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const { productFields } = useStoreConfig();
+  const typedCatalog = isProductFieldEnabled(productFields, "productType");
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<CategoryFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: initialData
-      ? initialData
+      ? {
+          name: initialData.name,
+          image: initialData.image || "",
+          type: (initialData.type as ProductKind) || "standard",
+          subs: initialData.subs || [],
+        }
       : {
           name: "",
           image: "",
+          type: "standard",
+          subs: [],
         },
   });
 
@@ -52,7 +80,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({ initialData, onSubmit }) =>
     }
   };
 
-  const onFormSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onFormSubmit = async (values: CategoryFormValues) => {
     try {
       setLoading(true);
       if (onSubmit) {
@@ -95,6 +123,60 @@ const CategoryForm: React.FC<CategoryFormProps> = ({ initialData, onSubmit }) =>
               </FormItem>
             )}
           />
+          {typedCatalog && (
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Catalog type</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {PRODUCT_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {PRODUCT_KIND_LABELS[kind]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Products of this type will list this category.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+          {typedCatalog && (
+            <FormField
+              control={form.control}
+              name="subs"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subcategories</FormLabel>
+                  <FormControl>
+                    <MultiText
+                      placeholder="Add a subcategory and press Enter"
+                      value={field.value || []}
+                      onChange={(sub) => field.onChange([...(field.value || []), sub])}
+                      onRemove={(sub) =>
+                        field.onChange((field.value || []).filter((s) => s !== sub))
+                      }
+                    />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Optional. Shown on the product form when this category is selected.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name="image"

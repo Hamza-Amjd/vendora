@@ -6,6 +6,15 @@ export const categorySchema = new mongoose.Schema({
     required: true,
     unique: true,
   },
+  type: {
+    type: String,
+    enum: ["standard", "custom", "blindbox"],
+    default: "standard",
+  },
+  subs: {
+    type: [String],
+    default: [],
+  },
   image: {
     type: String,
     required: false,

@@ -29,6 +29,12 @@ import { Switch } from "@/components/ui/switch";
 import { useStoreConfig } from "@/components/providers/StoreConfigProvider";
 import { isProductFieldEnabled, type ProductFieldKey } from "@/lib/product-fields";
 import {
+  PRODUCT_KINDS,
+  PRODUCT_KIND_LABELS,
+  productKindShowsDiscount,
+  type ProductKind,
+} from "@/lib/product-kind";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -68,17 +74,23 @@ const mixAndMatchProductSchema = z.object({
   edition: z.string().optional(),
 });
 
-const formSchema = z.object({
+const formSchema = z
+  .object({
   title: z.string().min(2),
   description: z.string().trim(),
   productOverview: z.string().trim(),
   features: z.array(z.string()),
   media: z.array(z.string()),
+  type: z.enum(["standard", "custom", "blindbox"]),
   category: z.string().optional(),
+  subcategory: z.string().optional(),
   collections: z.array(z.string()),
   tags: z.array(z.string()),
   sizes: z.array(sizeSchema),
-  price: z.number().min(0.1),
+  colors: z.array(z.string()),
+  material: z.array(z.string()),
+  sizeGuide: z.string().optional(),
+  price: z.number().min(0).optional(),
   wholesalePrice: z.number().min(0).default(0),
   discount: z.number().min(0).max(100),
   brand: z.string().optional(),
@@ -100,13 +112,23 @@ const formSchema = z.object({
   reviewCount: z.number().min(0).default(0),
   isBestSeller: z.boolean().default(false),
   stripePriceId: z.string().optional(),
-});
+})
+  .superRefine((val, ctx) => {
+    if (val.type === "standard" && (val.price === undefined || val.price === null || Number(val.price) < 0.1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["price"],
+        message: "Price is required for standard products.",
+      });
+    }
+  });
 
 type FormData = z.infer<typeof formSchema>;
 type SizeFormData = z.infer<typeof sizeSchema>;
 type SpecificationFormData = z.infer<typeof specificationSchema>;
 type BundleProductFormData = z.infer<typeof bundleProductSchema>;
 type MixAndMatchProductFormData = z.infer<typeof mixAndMatchProductSchema>;
+type ApiCategory = { _id: string; name: string; type?: ProductKind; subs?: string[] };
 
 interface ProductFormProps {
   initialData?: ProductType | null; //Must have "?" to make it optional
@@ -114,12 +136,14 @@ interface ProductFormProps {
 
 const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
   const { productFields } = useStoreConfig();
-  // Per-store field visibility; an unconfigured store shows every field.
+  // Per-store field visibility; an empty list shows every legacy field.
+  // Opt-in fields (product type, subcategory, colors, materials, size guide)
+  // stay hidden until enabled in Settings.
   const shows = (key: ProductFieldKey) => isProductFieldEnabled(productFields, key);
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [collections, setCollections] = useState<CollectionType[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -129,9 +153,15 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
         media: initialData.media || [],
         features: initialData.features || [],
         productOverview: initialData.productOverview || "",
-        collections: initialData.collections.map(
-          (collection: CollectionType) => collection._id
-        ),
+        type: (initialData.type as ProductKind) || "standard",
+        subcategory: initialData.subcategory || "",
+        collections: Array.isArray(initialData.collections)
+          ? initialData.collections.map((collection: CollectionType) => collection._id)
+          : [],
+        colors: initialData.colors || [],
+        material: initialData.material || [],
+        sizeGuide: initialData.sizeGuide || "",
+        tags: initialData.tags || [],
         brand: initialData.brand || "",
         sizes: initialData.sizes?.length
           ? initialData.sizes
@@ -164,10 +194,15 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
         productOverview: "",
         features: [],
         media: [],
+        type: "standard",
         category: "",
+        subcategory: "",
         collections: [],
         tags: [],
         sizes: [],
+        colors: [],
+        material: [],
+        sizeGuide: "",
         price: 0.1,
         wholesalePrice: 0,
         discount: 0,
@@ -208,6 +243,14 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
     (form.getValues("mixAndMatchProducts") as MixAndMatchProductFormData[]) || []
   );
 
+  const typedCatalog = shows("productType");
+  const selectedType = (form.watch("type") || "standard") as ProductKind;
+  const selectedCategory = form.watch("category");
+  const showPrice = selectedType === "standard";
+  const showDiscount = productKindShowsDiscount(selectedType);
+  const subcategoryOptions =
+    categories.find((c) => c.name === selectedCategory)?.subs || [];
+
   const getCollections = async () => {
     try {
       const res = await fetch("/api/collections", {
@@ -222,13 +265,14 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
     }
   };
 
-  const getCategories = async () => {
+  const getCategories = async (kind?: ProductKind) => {
     try {
-      const res = await fetch("/api/categories", {
+      const qs = kind ? `?type=${encodeURIComponent(kind)}` : "";
+      const res = await fetch(`/api/categories${qs}`, {
         method: "GET",
       });
       const data = await res.json();
-      setCategories(data);
+      setCategories(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log("[categories_GET]", err);
       toast.error("Something went wrong! Please try again.");
@@ -237,8 +281,28 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
 
   useEffect(() => {
     getCollections();
-    getCategories();
   }, []);
+
+  useEffect(() => {
+    getCategories(typedCatalog ? selectedType : undefined);
+  }, [typedCatalog, selectedType]);
+
+  useEffect(() => {
+    const current = form.getValues("category");
+    if (current && categories.length && !categories.some((c) => c.name === current)) {
+      form.setValue("category", "");
+      form.setValue("subcategory", "");
+    }
+  }, [categories, form]);
+
+  useEffect(() => {
+    const cat = categories.find((c) => c.name === selectedCategory);
+    if (!cat) return;
+    const current = form.getValues("subcategory") || "";
+    if (current && !(cat.subs || []).includes(current)) {
+      form.setValue("subcategory", "");
+    }
+  }, [selectedCategory, categories, form]);
 
   const handleKeyPress = (
     e:
@@ -594,6 +658,36 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
         </FormSection>
         <FormSection title="Pricing & inventory" description="Price, category, stock, and merchandising tags.">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 md:gap-8">
+            {typedCatalog && (
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Product Type</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => field.onChange(value as ProductKind)}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {PRODUCT_KINDS.map((kind) => (
+                          <SelectItem key={kind} value={kind}>
+                            {PRODUCT_KIND_LABELS[kind]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {showPrice && (
             <FormField
               control={form.control}
               name="price"
@@ -614,6 +708,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 </FormItem>
               )}
             />
+            )}
             {shows("wholesalePrice") && (
               <FormField
                 control={form.control}
@@ -637,6 +732,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 )}
               />
             )}
+            {showDiscount && (
             <FormField
               control={form.control}
               name="discount"
@@ -658,6 +754,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 </FormItem>
               )}
             />
+            )}
             <FormField
               control={form.control}
               name="category"
@@ -682,6 +779,38 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 </FormItem>
               )}
             />
+            {(typedCatalog || shows("subcategory")) && (
+              <FormField
+                control={form.control}
+                name="subcategory"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Subcategory</FormLabel>
+                    <Select
+                      value={field.value ? field.value : "__none__"}
+                      onValueChange={(value) => field.onChange(value === "__none__" ? "" : value)}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder={subcategoryOptions.length ? "Select a subcategory" : "None"} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="__none__">
+                          {subcategoryOptions.length ? "None" : "— None —"}
+                        </SelectItem>
+                        {subcategoryOptions.map((sub) => (
+                          <SelectItem key={sub} value={sub}>
+                            {sub}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="stock"
@@ -718,6 +847,50 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                           field.onChange([
                             ...field.value.filter((tag) => tag !== tagToRemove),
                           ])
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("colors") && (
+              <FormField
+                control={form.control}
+                name="colors"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Colors</FormLabel>
+                    <FormControl>
+                      <MultiText
+                        placeholder="Colors"
+                        value={field.value || []}
+                        onChange={(color) => field.onChange([...(field.value || []), color])}
+                        onRemove={(colorToRemove) =>
+                          field.onChange((field.value || []).filter((color) => color !== colorToRemove))
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("material") && (
+              <FormField
+                control={form.control}
+                name="material"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Material</FormLabel>
+                    <FormControl>
+                      <MultiText
+                        placeholder="Materials"
+                        value={field.value || []}
+                        onChange={(m) => field.onChange([...(field.value || []), m])}
+                        onRemove={(mToRemove) =>
+                          field.onChange((field.value || []).filter((m) => m !== mToRemove))
                         }
                       />
                     </FormControl>
@@ -911,6 +1084,27 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
           )}
         </FormSection>
         <FormSection title="Sizes, specs & bundles">
+          {shows("sizeGuide") && (
+            <FormField
+              control={form.control}
+              name="sizeGuide"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Size Guide</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Size guide information"
+                      {...field}
+                      rows={4}
+                      className="resize-y"
+                      onKeyDown={handleKeyPress}
+                    />
+                  </FormControl>
+                  <FormMessage className="text-red-1" />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name="sizes"

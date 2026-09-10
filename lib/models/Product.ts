@@ -7,7 +7,9 @@ export const ProductSchema = new mongoose.Schema({
   features: [String],
   sizeGuide: String,
   media: [String],
+  type: { type: String, enum: ["standard", "custom", "blindbox"], default: "standard" },
   category: String,
+  subcategory: { type: String, default: "" },
   collections: [{ type: mongoose.Schema.Types.ObjectId, ref: "Collection" }],
   barcode: Number,
   brand: String,
@@ -23,7 +25,14 @@ export const ProductSchema = new mongoose.Schema({
     }
   ],
   colors: [String],
-  price: { type: mongoose.Schema.Types.Decimal128, get: (v: mongoose.Schema.Types.Decimal128) => { return parseFloat(v.toString()) } },
+  material: [String],
+  price: {
+    type: mongoose.Schema.Types.Decimal128,
+    get: (v: mongoose.Schema.Types.Decimal128 | null | undefined) => {
+      if (v == null) return undefined;
+      return parseFloat(v.toString());
+    },
+  },
   wholesalePrice: { type: Number, default: 0 },
   discount: { type: Number, min: 0, max: 100, default: 0 }, // Changed to percentage
   edition: String,

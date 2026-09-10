@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 
-import CategoryForm from "@/components/categories/CategoryForm";
+import CategoryForm, { type CategoryFormValues } from "@/components/categories/CategoryForm";
 import DetailPageShell from "@/components/layout/DetailPageShell";
 import Loader from "@/components/custom ui/Loader";
 import Delete from "@/components/custom ui/Delete";
@@ -33,7 +33,7 @@ const CategoryDetails = () => {
     getCategoryDetails();
   }, [getCategoryDetails]);
 
-  const handleUpdateCategory = async (data: { name: string; image: string }) => {
+  const handleUpdateCategory = async (data: CategoryFormValues) => {
     try {
       setLoading(true);
       const res = await fetch(`/api/categories/${params.categoryId}`, {

@@ -3,6 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { normalizeProductsForResponse } from "@/lib/normalizeProduct";
+import {
+  normalizeProductKind,
+  productKindMongoFilter,
+  productKindRequiresPrice,
+} from "@/lib/product-kind";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -19,11 +24,14 @@ export const POST = async (req: NextRequest) => {
       features,
       sizeGuide,
       media,
+      type,
       category,
+      subcategory,
       collections,
       tags,
       sizes,
       colors,
+      material,
       price,
       wholesalePrice,
       discount,
@@ -48,10 +56,19 @@ export const POST = async (req: NextRequest) => {
       stripePriceId,
     } = await req.json();
 
-    if (!title || !description || !media || !price) {
+    const productType = normalizeProductKind(type);
+
+    if (!title || !description || !media) {
       return new NextResponse("Not enough data to create a product", {
         status: 400,
       });
+    }
+
+    if (productKindRequiresPrice(productType) && (price === undefined || price === null || Number(price) < 0.1)) {
+      return NextResponse.json(
+        { message: "Price is required for standard products." },
+        { status: 400 }
+      );
     }
 
     const newProduct = await Product.create({
@@ -61,11 +78,14 @@ export const POST = async (req: NextRequest) => {
       features,
       sizeGuide,
       media,
+      type: productType,
       category,
+      subcategory: subcategory || "",
       collections,
       tags,
       sizes, // now array of objects
       colors,
+      material: material || [],
       price,
       wholesalePrice: wholesalePrice ?? 0,
       discount: discount || 0,
@@ -119,12 +139,12 @@ export const GET = async (req: NextRequest) => {
     const category = searchParams.get("category")
     const type = searchParams.get("type")
 
-    let products
-    if (category) {
-      products = await Product.find({ category }).populate({ path: "collections", model: Collection });
-    } else {
-      products = await Product.find().populate({ path: "collections", model: Collection });
-    }
+    const query: Record<string, unknown> = {}
+    if (category) query.category = category
+    const kindFilter = productKindMongoFilter(type)
+    if (kindFilter) Object.assign(query, kindFilter)
+
+    const products = await Product.find(query).populate({ path: "collections", model: Collection });
 
     const response = NextResponse.json(normalizeProductsForResponse(products), { status: 200 });
     // Storefront reads are cacheable at the edge; the tenant slug is already

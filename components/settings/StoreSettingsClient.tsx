@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { EnvImportResult } from "@/lib/platform/env-import";
 import {
-  ALL_PRODUCT_FIELD_KEYS,
+  DEFAULT_PRODUCT_FIELD_KEYS,
   PRODUCT_FIELDS,
   isProductFieldEnabled,
 } from "@/lib/product-fields";
@@ -529,7 +529,7 @@ const StoreSettingsClient = () => {
 
       <Section
         title="Product fields"
-        description="Which optional fields the product form shows. Core fields (title, images, price, category, stock) are always on."
+        description="Which optional fields the product form shows. Core fields (title, images, price, category, stock) are always on. Typed-catalog fields (product type, subcategory, colors, materials, size guide) stay off until you enable them."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {PRODUCT_FIELDS.map(({ key, label, hint }) => {
@@ -557,7 +557,7 @@ const StoreSettingsClient = () => {
                     // the empty "everything" default into a concrete list.
                     const current = config.productFields?.length
                       ? config.productFields
-                      : ALL_PRODUCT_FIELD_KEYS;
+                      : DEFAULT_PRODUCT_FIELD_KEYS;
                     const next = checked
                       ? [...new Set([...current, key])]
                       : current.filter((f) => f !== key);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/api-auth";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
+import { normalizeProductKind } from "@/lib/product-kind";
 export const GET = async (req: NextRequest, props: { params: Promise<{ categoryId: string }> }) => {
   const params = await props.params;
   try {
@@ -29,7 +30,7 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ category
     const { ctx, error } = await requireTenantContext(req);
     if (error) return error;
     const { Category } = ctx.models;
-    const { name, image } = await req.json()
+    const { name, image, type, subs } = await req.json()
 
     const category = await Category.findById(params.categoryId)
 
@@ -39,6 +40,10 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ category
 
     category.name = name || category.name
     category.image = image || category.image
+    if (type !== undefined) category.type = normalizeProductKind(type)
+    if (Array.isArray(subs)) {
+      category.subs = subs.filter((s: unknown) => typeof s === "string" && s.trim())
+    }
 
     await category.save()
 
