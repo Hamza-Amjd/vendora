@@ -47,7 +47,7 @@ export const getOrderConfirmationTemplate = (order: any, customer: any, region?:
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        <h1 style="color: {{HEADER_TEXT_COLOR}}; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
         {{STORE_SLOGAN_HTML}}
               </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
@@ -178,7 +178,7 @@ export const getManualOrderPlacedTemplate = (order: any, instructions: string, o
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        <h1 style="color: {{HEADER_TEXT_COLOR}}; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
         {{STORE_SLOGAN_HTML}}
               </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
@@ -231,7 +231,7 @@ export const getManualSubscriptionPlacedTemplate = (subscription: any, instructi
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        <h1 style="color: {{HEADER_TEXT_COLOR}}; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
         {{STORE_SLOGAN_HTML}}
               </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
@@ -438,7 +438,7 @@ export const getWholesaleConfirmationTemplate = (request: any, region?: Region) 
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        <h1 style="color: {{HEADER_TEXT_COLOR}}; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
         {{STORE_SLOGAN_HTML}}
               </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">
@@ -479,7 +479,7 @@ export const getCouponSentTemplate = (customerName: string, code: string) => {
   return `
     <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: {{PRIMARY_COLOR}}; padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
+        <h1 style="color: {{HEADER_TEXT_COLOR}}; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase;">{{STORE_NAME}}</h1>
         {{STORE_SLOGAN_HTML}}
               </div>
       <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; background-color: #fff;">

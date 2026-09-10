@@ -21,7 +21,7 @@ import {
 
 type SecretState = { set: boolean; hint: string };
 
-const EMPTY_BRANDING = { displayName: "", logoUrl: "", faviconUrl: "", primaryColor: "#0f172a", slogan: "" };
+const EMPTY_BRANDING = { displayName: "", logoUrl: "", faviconUrl: "", primaryColor: "#0f172a", headerTextColor: "#ffffff", slogan: "" };
 const EMPTY_CLOUDINARY = { cloudName: "", uploadPreset: "" };
 const EMPTY_DEV = { dbName: "", storeUrl: "" };
 
@@ -37,7 +37,7 @@ type TenantConfig = {
   slug: string;
   name: string;
   environment: "development" | "production";
-  branding: { displayName: string; logoUrl: string; faviconUrl: string; primaryColor: string; slogan: string };
+  branding: { displayName: string; logoUrl: string; faviconUrl: string; primaryColor: string; headerTextColor: string; slogan: string };
   storeUrl: string;
   allowedOrigins: string[];
   cloudinary: { cloudName: string; uploadPreset: string };
@@ -190,117 +190,214 @@ const StoreSettingsClient = () => {
       <Section title="Identity" description="Shown in this dashboard and in customer emails.">
         <div className="space-y-5">
           {/* Interactive WYSIWYG Email & Brand Header Card */}
-          <div
-            className="relative overflow-hidden rounded-xl shadow-md transition-colors duration-200 border border-black/10"
-            style={{ backgroundColor: config.branding.primaryColor || "#0f172a" }}
-          >
-            {/* Top Toolbar inside the preview banner */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-white/10 bg-black/15 backdrop-blur-xs">
-              <div className="flex items-center gap-1.5 text-white/90 text-xs font-semibold tracking-wide">
-                <Palette className="h-3.5 w-3.5" />
-                <span>Interactive Email Header & Brand Theme</span>
-              </div>
+          {(() => {
+            const isDarkText = config.branding.headerTextColor === "#000000";
+            return (
+              <div
+                className="relative overflow-hidden rounded-xl shadow-md transition-colors duration-200 border border-black/10"
+                style={{ backgroundColor: config.branding.primaryColor || "#0f172a" }}
+              >
+                {/* Top Toolbar inside the preview banner */}
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b backdrop-blur-xs transition-colors",
+                    isDarkText
+                      ? "border-black/15 bg-white/20 text-slate-900"
+                      : "border-white/10 bg-black/15 text-white/90"
+                  )}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide">
+                    <Palette className="h-3.5 w-3.5" />
+                    <span>Interactive Email Header & Brand Theme</span>
+                  </div>
 
-              {/* Color controls directly on the header */}
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-white/70 hidden sm:inline font-medium">Color:</span>
-                <div className="flex items-center gap-1.5">
-                  {[
-                    { name: "Slate", hex: "#0f172a" },
-                    { name: "Indigo", hex: "#4f46e5" },
-                    { name: "Blue", hex: "#2563eb" },
-                    { name: "Emerald", hex: "#059669" },
-                    { name: "Rose", hex: "#e11d48" },
-                    { name: "Amber", hex: "#d97706" },
-                    { name: "Brown", hex: "#5d4037" },
-                  ].map((preset) => (
-                    <button
-                      key={preset.hex}
-                      type="button"
-                      title={preset.name}
-                      onClick={() => set({ branding: { ...config.branding, primaryColor: preset.hex } })}
-                      className={cn(
-                        "h-5 w-5 rounded-full border border-white/40 cursor-pointer shadow-xs transition-all hover:scale-125 focus:outline-none",
-                        config.branding.primaryColor === preset.hex ? "ring-2 ring-white scale-110" : "opacity-85 hover:opacity-100"
-                      )}
-                      style={{ backgroundColor: preset.hex }}
-                    />
-                  ))}
+                  {/* Color controls directly on the header */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className={cn("text-[11px] font-medium hidden sm:inline", isDarkText ? "text-black/70" : "text-white/70")}>
+                        Color:
+                      </span>
+                      {[
+                        { name: "Slate", hex: "#0f172a" },
+                        { name: "Indigo", hex: "#4f46e5" },
+                        { name: "Blue", hex: "#2563eb" },
+                        { name: "Emerald", hex: "#059669" },
+                        { name: "Rose", hex: "#e11d48" },
+                        { name: "Amber", hex: "#d97706" },
+                        { name: "Brown", hex: "#5d4037" },
+                      ].map((preset) => (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          title={preset.name}
+                          onClick={() => set({ branding: { ...config.branding, primaryColor: preset.hex } })}
+                          className={cn(
+                            "h-5 w-5 rounded-full border border-white/40 cursor-pointer shadow-xs transition-all hover:scale-125 focus:outline-none",
+                            config.branding.primaryColor === preset.hex ? "ring-2 ring-white scale-110" : "opacity-85 hover:opacity-100"
+                          )}
+                          style={{ backgroundColor: preset.hex }}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Color Picker & Hex input */}
+                    <div className={cn("flex items-center gap-1.5 ml-1 pl-2 border-l", isDarkText ? "border-black/20" : "border-white/20")}>
+                      <label htmlFor="bannerColorPicker" className="cursor-pointer" title="Open color picker">
+                        <input
+                          type="color"
+                          id="bannerColorPicker"
+                          value={config.branding.primaryColor || "#0f172a"}
+                          onChange={(e) => set({ branding: { ...config.branding, primaryColor: e.target.value } })}
+                          className="h-6 w-6 rounded-md border border-white/40 cursor-pointer p-0 bg-transparent shadow-xs"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={config.branding.primaryColor || "#0f172a"}
+                        onChange={(e) => set({ branding: { ...config.branding, primaryColor: e.target.value } })}
+                        className={cn(
+                          "h-6 w-20 rounded text-[11px] font-mono px-1.5 border focus:outline-none uppercase",
+                          isDarkText
+                            ? "bg-white/40 text-black border-black/25 focus:border-black"
+                            : "bg-black/25 text-white border-white/25 focus:border-white"
+                        )}
+                        placeholder="#0F172A"
+                      />
+                    </div>
+
+                    {/* Text Color Selector: White or Black */}
+                    <div className={cn("flex items-center gap-1.5 ml-1 pl-2 border-l", isDarkText ? "border-black/20" : "border-white/20")}>
+                      <span className={cn("text-[11px] font-medium hidden md:inline", isDarkText ? "text-black/75" : "text-white/70")}>
+                        Text:
+                      </span>
+                      <div
+                        className={cn(
+                          "flex items-center rounded-md p-0.5 border shadow-2xs",
+                          isDarkText ? "bg-black/15 border-black/20" : "bg-black/30 border-white/20"
+                        )}
+                      >
+                        <button
+                          type="button"
+                          title="Set header text to White"
+                          onClick={() => set({ branding: { ...config.branding, headerTextColor: "#ffffff" } })}
+                          className={cn(
+                            "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer",
+                            !isDarkText
+                              ? "bg-white text-slate-900 shadow-xs"
+                              : "text-white/75 hover:text-white"
+                          )}
+                        >
+                          <span className="h-2.5 w-2.5 rounded-full bg-white border border-slate-300" />
+                          White
+                        </button>
+                        <button
+                          type="button"
+                          title="Set header text to Black"
+                          onClick={() => set({ branding: { ...config.branding, headerTextColor: "#000000" } })}
+                          className={cn(
+                            "flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer",
+                            isDarkText
+                              ? "bg-slate-950 text-white shadow-xs"
+                              : "text-white/75 hover:text-white"
+                          )}
+                        >
+                          <span className="h-2.5 w-2.5 rounded-full bg-black border border-slate-600" />
+                          Black
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Color Picker & Hex input */}
-                <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-white/20">
-                  <label htmlFor="bannerColorPicker" className="cursor-pointer" title="Open color picker">
+                {/* In-place Editable Store Name & Slogan inside the header banner */}
+                <div className="px-6 py-8 sm:py-10 flex flex-col items-center text-center">
+                  {config.branding.logoUrl ? (
+                    <div className="mb-3 relative h-12 w-32 shrink-0">
+                      <Image
+                        src={config.branding.logoUrl}
+                        alt="Logo preview"
+                        fill
+                        sizes="128px"
+                        className="object-contain filter drop-shadow-sm"
+                      />
+                    </div>
+                  ) : null}
+
+                  {/* Editable Name */}
+                  <div className="w-full max-w-md relative group">
                     <input
-                      type="color"
-                      id="bannerColorPicker"
-                      value={config.branding.primaryColor || "#0f172a"}
-                      onChange={(e) => set({ branding: { ...config.branding, primaryColor: e.target.value } })}
-                      className="h-6 w-6 rounded-md border border-white/40 cursor-pointer p-0 bg-transparent shadow-xs"
+                      type="text"
+                      value={config.name}
+                      onChange={(e) => set({ name: e.target.value, branding: { ...config.branding, displayName: e.target.value } })}
+                      placeholder="STORE NAME"
+                      className={cn(
+                        "w-full text-center bg-transparent border-b-2 border-dashed font-bold text-2xl sm:text-3xl tracking-wider uppercase transition-colors outline-none py-1 cursor-text",
+                        isDarkText
+                          ? "text-slate-950 border-black/25 hover:border-black/60 focus:border-black placeholder:text-black/40"
+                          : "text-white border-white/25 hover:border-white/60 focus:border-white placeholder:text-white/40"
+                      )}
                     />
-                  </label>
-                  <input
-                    type="text"
-                    value={config.branding.primaryColor || "#0f172a"}
-                    onChange={(e) => set({ branding: { ...config.branding, primaryColor: e.target.value } })}
-                    className="h-6 w-20 rounded bg-black/25 text-white text-[11px] font-mono px-1.5 border border-white/25 focus:border-white focus:outline-none uppercase"
-                    placeholder="#0F172A"
-                  />
+                    <span
+                      className={cn(
+                        "opacity-0 group-hover:opacity-100 transition-opacity text-[10px] block mt-0.5 font-medium",
+                        isDarkText ? "text-black/70" : "text-white/70"
+                      )}
+                    >
+                      ✏️ Click to edit store name
+                    </span>
+                  </div>
+
+                  {/* Editable Slogan */}
+                  <div className="w-full max-w-md relative group mt-2">
+                    <input
+                      type="text"
+                      value={config.branding.slogan || ""}
+                      onChange={(e) => set({ branding: { ...config.branding, slogan: e.target.value } })}
+                      placeholder="Click here to type store slogan / tagline..."
+                      className={cn(
+                        "w-full text-center bg-transparent border-b border-dashed text-sm tracking-wide transition-colors outline-none py-1 cursor-text",
+                        isDarkText
+                          ? "text-slate-900 border-black/20 hover:border-black/50 focus:border-black placeholder:text-black/45"
+                          : "text-white/90 border-white/20 hover:border-white/50 focus:border-white placeholder:text-white/45"
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "opacity-0 group-hover:opacity-100 transition-opacity text-[10px] block mt-0.5 font-medium",
+                        isDarkText ? "text-black/70" : "text-white/70"
+                      )}
+                    >
+                      ✏️ Click to edit slogan (shown directly in customer email headers)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Email sample button preview */}
+                <div
+                  className={cn(
+                    "px-6 py-2.5 border-t flex items-center justify-between text-xs transition-colors",
+                    isDarkText
+                      ? "bg-black/10 border-black/10 text-black/80"
+                      : "bg-black/15 border-white/10 text-white/80"
+                  )}
+                >
+                  <span className={cn("text-[11px]", isDarkText ? "text-black/70" : "text-white/60")}>
+                    Email Action Button Style:
+                  </span>
+                  <span
+                    className={cn(
+                      "px-3 py-1 rounded-md font-semibold text-xs shadow-xs",
+                      isDarkText
+                        ? "bg-slate-950 text-white"
+                        : "bg-white text-slate-900"
+                    )}
+                  >
+                    View Order &rarr;
+                  </span>
                 </div>
               </div>
-            </div>
-
-            {/* In-place Editable Store Name & Slogan inside the header banner */}
-            <div className="px-6 py-8 sm:py-10 flex flex-col items-center text-center">
-              {config.branding.logoUrl ? (
-                <div className="mb-3 relative h-12 w-32 shrink-0">
-                  <Image
-                    src={config.branding.logoUrl}
-                    alt="Logo preview"
-                    fill
-                    sizes="128px"
-                    className="object-contain filter drop-shadow-sm"
-                  />
-                </div>
-              ) : null}
-
-              {/* Editable Name */}
-              <div className="w-full max-w-md relative group">
-                <input
-                  type="text"
-                  value={config.name}
-                  onChange={(e) => set({ name: e.target.value, branding: { ...config.branding, displayName: e.target.value } })}
-                  placeholder="STORE NAME"
-                  className="w-full text-center bg-transparent border-b-2 border-dashed border-white/25 hover:border-white/60 focus:border-white text-white font-bold text-2xl sm:text-3xl tracking-wider uppercase transition-colors outline-none py-1 placeholder:text-white/40 cursor-text"
-                />
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] text-white/70 block mt-0.5 font-medium">
-                  ✏️ Click to edit store name
-                </span>
-              </div>
-
-              {/* Editable Slogan */}
-              <div className="w-full max-w-md relative group mt-2">
-                <input
-                  type="text"
-                  value={config.branding.slogan || ""}
-                  onChange={(e) => set({ branding: { ...config.branding, slogan: e.target.value } })}
-                  placeholder="Click here to type store slogan / tagline..."
-                  className="w-full text-center bg-transparent border-b border-dashed border-white/20 hover:border-white/50 focus:border-white text-white/90 text-sm tracking-wide transition-colors outline-none py-1 placeholder:text-white/45 cursor-text"
-                />
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] text-white/70 block mt-0.5 font-medium">
-                  ✏️ Click to edit slogan (shown directly in customer email headers)
-                </span>
-              </div>
-            </div>
-
-            {/* Email sample button preview */}
-            <div className="bg-black/15 px-6 py-2.5 border-t border-white/10 flex items-center justify-between text-xs text-white/80">
-              <span className="text-[11px] text-white/60">Email Action Button Style:</span>
-              <span className="px-3 py-1 rounded-md bg-white text-slate-900 font-semibold text-xs shadow-xs">
-                View Order &rarr;
-              </span>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Storefront URL, Allowed Origins & Logo below banner */}
           <div className="grid gap-4 sm:grid-cols-2 pt-1">

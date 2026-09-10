@@ -51,7 +51,14 @@ export async function GET(request: NextRequest) {
     slug: tenant.slug,
     name: tenant.name,
     environment: isDevelopment() ? "development" : "production",
-    branding: tenantBranding(tenant),
+    branding: {
+      displayName: tenant.branding?.displayName || tenant.name || "",
+      logoUrl: tenant.branding?.logoUrl || "",
+      faviconUrl: tenant.branding?.faviconUrl || "",
+      primaryColor: tenant.branding?.primaryColor || "#0f172a",
+      headerTextColor: tenant.branding?.headerTextColor || "#ffffff",
+      slogan: tenant.branding?.slogan || "",
+    },
     storeUrl: tenant.storeUrl || "",
     allowedOrigins: tenant.allowedOrigins || [],
     cloudinary: tenant.cloudinary || { cloudName: "", uploadPreset: "" },
@@ -117,11 +124,14 @@ export async function PATCH(request: NextRequest) {
     }
   }
   if (body.branding && typeof body.branding === "object") {
+    const rawTextColor = String(body.branding.headerTextColor || "").toLowerCase();
+    const headerTextColor = rawTextColor === "#000000" || rawTextColor === "black" ? "#000000" : "#ffffff";
     update.branding = {
       displayName: String(body.branding.displayName || ""),
       logoUrl: String(body.branding.logoUrl || ""),
       faviconUrl: String(body.branding.faviconUrl || ""),
       primaryColor: String(body.branding.primaryColor || "#0f172a"),
+      headerTextColor,
       slogan: String(body.branding.slogan || ""),
     };
   }
@@ -168,7 +178,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   const { Tenant } = await platformModels();
-  await Tenant.updateOne({ slug: tenant.slug }, { $set: update });
+  await Tenant.collection.updateOne({ slug: tenant.slug }, { $set: update });
   invalidateTenant(tenant.slug);
 
   return NextResponse.json({ message: "Saved" });

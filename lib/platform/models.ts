@@ -24,6 +24,7 @@ const tenantSchema = new mongoose.Schema(
       logoUrl: { type: String, default: "" },
       faviconUrl: { type: String, default: "" },
       primaryColor: { type: String, default: "#0f172a" },
+      headerTextColor: { type: String, default: "#ffffff" },
       slogan: { type: String, default: "" },
     },
 

@@ -56,10 +56,13 @@ export function applyTenantPlaceholders(body: string | undefined, tenant: Tenant
   const storeName = tenant.branding?.displayName || tenant.name || "Store";
   const storeSlogan = tenant.branding?.slogan || "";
   const primaryColor = tenant.branding?.primaryColor || "#0f172a";
+  const headerTextColor = tenant.branding?.headerTextColor || "#ffffff";
+  const isDarkText = headerTextColor.toLowerCase() === "#000000" || headerTextColor.toLowerCase() === "black";
   const logoUrl = tenant.branding?.logoUrl || "";
 
+  const sloganColor = isDarkText ? "rgba(0, 0, 0, 0.75)" : "rgba(255, 255, 255, 0.85)";
   const sloganHtml = storeSlogan
-    ? `<p style="color: rgba(255, 255, 255, 0.85); margin: 8px 0 0 0; font-size: 14px; letter-spacing: 0.5px;">${storeSlogan}</p>`
+    ? `<p style="color: ${sloganColor}; margin: 8px 0 0 0; font-size: 14px; letter-spacing: 0.5px;">${storeSlogan}</p>`
     : "";
 
   return body
@@ -69,6 +72,7 @@ export function applyTenantPlaceholders(body: string | undefined, tenant: Tenant
     .split("{{STORE_SLOGAN}}").join(storeSlogan)
     .split("{{STORE_SLOGAN_HTML}}").join(sloganHtml)
     .split("{{PRIMARY_COLOR}}").join(primaryColor)
+    .split("{{HEADER_TEXT_COLOR}}").join(headerTextColor)
     .split("{{LOGO_URL}}").join(logoUrl);
 }
 
