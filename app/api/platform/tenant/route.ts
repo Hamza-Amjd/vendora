@@ -166,7 +166,8 @@ export async function PATCH(request: NextRequest) {
     for (const field of SECRET_FIELDS) {
       const value = body.secrets[field];
       if (typeof value !== "string" || value === "") continue;
-      nextSecrets[field] = value === "__clear__" ? "" : encryptSecret(value);
+      const cleanValue = value.trim();
+      nextSecrets[field] = cleanValue === "__clear__" ? "" : encryptSecret(cleanValue);
       touched = true;
     }
     if (touched) {

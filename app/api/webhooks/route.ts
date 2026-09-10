@@ -18,6 +18,7 @@ export const POST = async (req: NextRequest) => {
       return new NextResponse("Webhook not configured", { status: 500 });
     }
 
+    const rawSecret = stripeWebhookSecret?.trim();
     const rawBody = await req.text();
     const signature = req.headers.get("Stripe-Signature") as string;
 
@@ -26,7 +27,7 @@ export const POST = async (req: NextRequest) => {
       event = stripe.webhooks.constructEvent(
         rawBody,
         signature,
-        stripeWebhookSecret
+        rawSecret
       );
     } catch (err: any) {
       console.error(`Webhook signature verification failed: ${err.message}`);
