@@ -70,7 +70,7 @@ export const wholesaleRequestSchema = new mongoose.Schema({
     type: String,
   },
 
-  // Payment (Canadian English)
+  // Payment (Canadian English + German alternatives)
   paymentMethod: {
     type: String,
     required: true,
@@ -80,6 +80,11 @@ export const wholesaleRequestSchema = new mongoose.Schema({
       "Credit card",
       "Pre-payment (advance)",
       "Pay on delivery",
+      "Vorauszahlung",
+      "Rechnung",
+      "Banküberweisung",
+      "Kreditkarte",
+      "Nachnahme",
     ],
   },
 

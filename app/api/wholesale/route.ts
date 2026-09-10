@@ -25,6 +25,29 @@ export async function POST(req: NextRequest) {
       ));
     }
 
+    const PAYMENT_METHOD_MAP: Record<string, string> = {
+      "vorauszahlung": "Pre-payment (advance)",
+      "pre-payment (advance)": "Pre-payment (advance)",
+      "pre-payment": "Pre-payment (advance)",
+      "advance": "Pre-payment (advance)",
+      "rechnung": "Pay after confirmation (invoice)",
+      "pay after confirmation (invoice)": "Pay after confirmation (invoice)",
+      "invoice": "Pay after confirmation (invoice)",
+      "banküberweisung": "Bank transfer",
+      "bank transfer": "Bank transfer",
+      "kreditkarte": "Credit card",
+      "credit card": "Credit card",
+      "nachnahme": "Pay on delivery",
+      "pay on delivery": "Pay on delivery",
+    };
+
+    if (body.paymentMethod && typeof body.paymentMethod === "string") {
+      const normalized = PAYMENT_METHOD_MAP[body.paymentMethod.toLowerCase().trim()];
+      if (normalized) {
+        body.paymentMethod = normalized;
+      }
+    }
+
     // Create new wholesale request
     const wholesaleRequest = await WholesaleRequest.create(body);
 
