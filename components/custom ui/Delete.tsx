@@ -20,9 +20,10 @@ import toast from "react-hot-toast";
 interface DeleteProps {
   item: string;
   id: string;
+  compact?: boolean;
 }
 
-const Delete: React.FC<DeleteProps> = ({ item, id }) => {
+const Delete: React.FC<DeleteProps> = ({ item, id, compact }) => {
   const [loading, setLoading] = useState(false);
 
   const onDelete = async () => {
@@ -46,9 +47,19 @@ const Delete: React.FC<DeleteProps> = ({ item, id }) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" className="bg-red-1 text-white" aria-label={`Delete ${item}`}>
-          <Trash className="h-4 w-4" />
-        </Button>
+        {compact ? (
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-red-600 hover:bg-red-50"
+          >
+            <Trash className="h-4 w-4" />
+            Delete
+          </button>
+        ) : (
+          <Button type="button" className="bg-red-1 text-white" aria-label={`Delete ${item}`}>
+            <Trash className="h-4 w-4" />
+          </Button>
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent className="bg-white text-grey-1">
         <AlertDialogHeader>

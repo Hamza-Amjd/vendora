@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getStoreConfig } from "@/lib/store-config";
 
 import { filterFieldsForCaller } from "@/lib/api-auth";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
@@ -88,7 +89,7 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
           const { sendMail } = await import("@/lib/mailer");
           await sendMail(ctx.tenant, adminEmail,
             `Payment proof uploaded - Order #${order._id.toString().slice(-6).toUpperCase()}`,
-            getPaymentProofUploadedTemplate(order)
+            getPaymentProofUploadedTemplate(order, (await getStoreConfig(ctx)).region)
           );
         }
       } catch (emailErr) {
@@ -108,7 +109,7 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ orderId:
 
           await sendMail(ctx.tenant, email,
             `${status} Update - Order #${order._id.toString().slice(-6).toUpperCase()}`,
-            getOrderUpdateTemplate(order, status, trackingInfo, reason)
+            getOrderUpdateTemplate(order, status, trackingInfo, reason, (await getStoreConfig(ctx)).region)
           );
         }
       } catch (emailErr) {

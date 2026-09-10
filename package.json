@@ -6,7 +6,8 @@
     "dev": "next dev -p 8000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "create-admin": "bun --env-file=.env scripts/create-admin-user.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.4",

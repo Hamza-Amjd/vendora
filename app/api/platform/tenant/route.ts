@@ -12,6 +12,7 @@ import {
   tenantBranding,
 } from "@/lib/platform/tenants";
 import { STORE_COOKIE } from "@/lib/tenant-context";
+import { ALL_PRODUCT_FIELD_KEYS, type ProductFieldKey } from "@/lib/product-fields";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -126,6 +127,12 @@ export async function PATCH(request: NextRequest) {
   if (body.features && typeof body.features === "object") {
     update.features = Object.fromEntries(
       Object.entries(body.features).map(([k, v]) => [k, Boolean(v)])
+    );
+  }
+  if (Array.isArray(body.productFields)) {
+    // An empty array means "show every optional field"; see lib/product-fields.
+    update.productFields = body.productFields.filter(
+      (f: unknown): f is string => typeof f === "string" && ALL_PRODUCT_FIELD_KEYS.includes(f as ProductFieldKey)
     );
   }
   if (body.cloudinary && typeof body.cloudinary === "object") {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getStoreConfig } from "@/lib/store-config";
 
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getTenantSecrets, tenantStoreUrl } from "@/lib/platform/tenants";
@@ -41,11 +42,12 @@ export const POST = async (req: NextRequest) => {
                 : undefined;
 
             const { getManualSubscriptionPlacedTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
+            const { region } = await getStoreConfig(ctx);
             const { sendMail } = await import("@/lib/mailer");
 
             await sendMail(ctx.tenant, customerInfo.email,
                 `Pantry Club Membership Received — Payment Instructions`,
-                getManualSubscriptionPlacedTemplate(newSubscription, settings?.manualPaymentInstructions || "", statusLink)
+                getManualSubscriptionPlacedTemplate(newSubscription, settings?.manualPaymentInstructions || "", statusLink, region)
             );
 
             const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
@@ -54,7 +56,8 @@ export const POST = async (req: NextRequest) => {
                     `New manual Pantry Club signup — awaiting payment`,
                     getAdminOrderAlertTemplate(
                         { _id: newSubscription._id, totalAmount: newSubscription.planPrice },
-                        customerInfo
+                        customerInfo,
+                        region
                     )
                 );
             }

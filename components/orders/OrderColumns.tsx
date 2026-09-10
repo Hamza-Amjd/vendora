@@ -3,13 +3,57 @@
 import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { OrderColumnType } from "@/lib/types";
+import { formatMoney, formatStoreDate, type Region } from "@/lib/currency";
 
-const formatCad = (n: number) =>
-  new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
-const formatDateEnCA = (d: string) =>
-  new Date(d).toLocaleString("en-CA", { dateStyle: "short", timeStyle: "short" });
+const dateTime = (d: string, region: Region) =>
+  formatStoreDate(d, region.locale, { dateStyle: "short", timeStyle: "short" });
 
-export const columns: ColumnDef<OrderColumnType>[] = [
+export function renderOrderCard(order: OrderColumnType, region: Region) {
+  const paymentStyles: Record<string, string> = {
+    Paid: "bg-green-600 text-white",
+    Pending: "bg-amber-500 text-white",
+    Failed: "bg-red-600 text-white",
+    Refunded: "bg-slate-500 text-white",
+  };
+  const fulfillmentStyles: Record<string, string> = {
+    Delivered: "bg-green-600 text-white",
+    Shipped: "bg-blue-600 text-white",
+    Processing: "bg-blue-500 text-white",
+    Pending: "bg-amber-500 text-white",
+    Cancelled: "bg-red-600 text-white",
+    Returned: "bg-orange-600 text-white",
+  };
+  const fulfillment = order.fulfillmentStatus || "Pending";
+
+  return (
+    <Link href={`/orders/${order._id}`} className="block space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold text-slate-900">#{order._id.slice(-6).toUpperCase()}</p>
+          <p className="text-sm text-slate-700">{order.customer}</p>
+          <p className="text-xs text-slate-500">{order.email}</p>
+        </div>
+        <p className="font-semibold text-slate-900">{formatMoney(Number(order.totalAmount), region)}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${paymentStyles[order.paymentStatus] ?? "bg-gray-400 text-white"}`}>
+          {order.paymentStatus}
+        </span>
+        <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${fulfillmentStyles[fulfillment] ?? "bg-gray-400 text-white"}`}>
+          {fulfillment}
+        </span>
+        <span className="text-xs text-slate-500">
+          {order.originalCreatedAt
+            ? dateTime(new Date(order.originalCreatedAt).toISOString(), region)
+            : order.createdAt}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+export function getColumns(region: Region): ColumnDef<OrderColumnType>[] {
+  return [
   {
     accessorKey: "_id",
     header: "Order ID",
@@ -27,8 +71,9 @@ export const columns: ColumnDef<OrderColumnType>[] = [
   {
     accessorKey: "createdAt",
     header: "Date & Time",
+    meta: { hideOnMobile: true },
     cell: ({ row }) => (
-      <span>{row.original.originalCreatedAt ? formatDateEnCA(new Date(row.original.originalCreatedAt).toISOString()) : row.original.createdAt}</span>
+      <span>{row.original.originalCreatedAt ? dateTime(new Date(row.original.originalCreatedAt).toISOString(), region) : row.original.createdAt}</span>
     ),
   },
   {
@@ -88,12 +133,14 @@ export const columns: ColumnDef<OrderColumnType>[] = [
     header: "Total",
     cell: ({ row }) => (
       <span className="font-bold">
-        {formatCad(Number(row.original.totalAmount))}
+        {formatMoney(Number(row.original.totalAmount), region)}
       </span>
     )
   },
   {
     accessorKey: "itemCount",
     header: "Items",
+    meta: { hideOnMobile: true },
   },
-];
+  ];
+}

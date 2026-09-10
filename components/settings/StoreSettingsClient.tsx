@@ -13,6 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { EnvImportResult } from "@/lib/platform/env-import";
+import {
+  ALL_PRODUCT_FIELD_KEYS,
+  PRODUCT_FIELDS,
+  isProductFieldEnabled,
+} from "@/lib/product-fields";
 
 type SecretState = { set: boolean; hint: string };
 
@@ -37,6 +42,7 @@ type TenantConfig = {
   allowedOrigins: string[];
   cloudinary: { cloudName: string; uploadPreset: string };
   features: Record<string, boolean>;
+  productFields: string[];
   dbName: string;
   dev: { dbName: string; storeUrl: string };
   secrets: Record<string, SecretState>;
@@ -50,6 +56,7 @@ function normalizeConfig(raw: TenantConfig): TenantConfig {
     allowedOrigins: raw.allowedOrigins || [],
     cloudinary: { ...EMPTY_CLOUDINARY, ...raw.cloudinary },
     features: raw.features ?? {},
+    productFields: raw.productFields ?? [],
     secrets: raw.secrets || {},
     dev: { ...EMPTY_DEV, ...raw.dev },
   };
@@ -100,6 +107,7 @@ const StoreSettingsClient = () => {
           allowedOrigins: config.allowedOrigins,
           branding: config.branding,
           features: config.features,
+          productFields: config.productFields,
           cloudinary: config.cloudinary,
           secrets: secretInputs,
         }),
@@ -303,6 +311,49 @@ const StoreSettingsClient = () => {
                 <Switch
                   checked={isChecked}
                   onCheckedChange={(checked) => set({ features: { ...config.features, [key]: checked } })}
+                />
+              </label>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Section
+        title="Product fields"
+        description="Which optional fields the product form shows. Core fields (title, images, price, category, stock) are always on."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {PRODUCT_FIELDS.map(({ key, label, hint }) => {
+            const isChecked = isProductFieldEnabled(config.productFields, key);
+            return (
+              <label
+                key={key}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 transition-all duration-150 select-none",
+                  isChecked
+                    ? "border-blue-200 bg-blue-50/40 shadow-xs"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                )}
+              >
+                <div className="flex flex-col pr-2">
+                  <span className={cn("text-sm font-medium", isChecked ? "text-slate-900" : "text-slate-700")}>
+                    {label}
+                  </span>
+                  <span className="text-[11px] text-slate-400">{hint}</span>
+                </div>
+                <Switch
+                  checked={isChecked}
+                  onCheckedChange={(checked) => {
+                    // Stored as an explicit allowlist. The first toggle expands
+                    // the empty "everything" default into a concrete list.
+                    const current = config.productFields?.length
+                      ? config.productFields
+                      : ALL_PRODUCT_FIELD_KEYS;
+                    const next = checked
+                      ? [...new Set([...current, key])]
+                      : current.filter((f) => f !== key);
+                    set({ productFields: next });
+                  }}
                 />
               </label>
             );

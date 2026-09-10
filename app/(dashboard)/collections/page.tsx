@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import { columns } from "@/components/collections/CollectionColumns";
+import { columns, renderCollectionCard } from "@/components/collections/CollectionColumns";
 import { DataTable } from "@/components/custom ui/DataTable";
 import { Button } from "@/components/ui/button";
 import Loader from "@/components/custom ui/Loader";
@@ -44,7 +44,18 @@ const Collections = () => {
         </Button>
       }
     >
-      {loading ? <Loader /> : <DataTable columns={columns} data={collections} searchKey="title" />}
+      {loading ? (
+        <Loader />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={collections}
+          searchKey="title"
+          searchPlaceholder="Search collections..."
+          viewStorageKey="collections"
+          renderCard={renderCollectionCard}
+        />
+      )}
     </DashboardPageFrame>
   );
 };

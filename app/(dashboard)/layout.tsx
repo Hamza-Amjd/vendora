@@ -4,7 +4,8 @@ import { Inter } from "next/font/google";
 import "../globals.css";
 import TopBar from "@/components/layout/TopBar";
 import Sidebar from "@/components/layout/Sidebar";
-import { getCurrentSession } from "@/lib/session-server";
+import { getCurrentSession, getSessionStoreConfig } from "@/lib/session-server";
+import { StoreConfigProvider } from "@/components/providers/StoreConfigProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -19,7 +20,10 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getCurrentSession();
+  const [session, storeConfig] = await Promise.all([
+    getCurrentSession(),
+    getSessionStoreConfig(),
+  ]);
   const environment = session?.environment ?? "production";
 
   return (
@@ -39,9 +43,18 @@ export default async function DashboardLayout({
               environment={environment}
             />
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-              <TopBar />
-              <main className="flex-1 overflow-y-auto md:px-2 md:pb-2 lg:px-3">
-                {children}
+              <TopBar
+                storeName={session?.tenant?.name}
+                logoUrl={session?.tenant?.branding?.logoUrl || undefined}
+                environment={environment}
+              />
+              <main className="flex-1 overflow-y-auto px-1 pb-1 md:px-2 md:pb-2 lg:px-3">
+                <StoreConfigProvider
+                  region={storeConfig.region}
+                  productFields={session?.tenant?.productFields ?? []}
+                >
+                  {children}
+                </StoreConfigProvider>
               </main>
             </div>
           </div>

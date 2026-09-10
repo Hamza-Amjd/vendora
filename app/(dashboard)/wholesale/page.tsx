@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { DataTable } from "@/components/custom ui/DataTable";
-import { getColumns } from "@/components/wholesale/WholesaleColumns";
+import { getColumns, renderWholesaleCard } from "@/components/wholesale/WholesaleColumns";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import type { WholesaleRequest } from "@/components/wholesale/WholesaleColumns";
 const PAGE_SIZE = 10;
 
 export default function WholesaleRequestsPage() {
+  const { region, money, date } = useMoney();
   const [wholesaleRequests, setWholesaleRequests] = useState<WholesaleRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -100,23 +102,19 @@ export default function WholesaleRequestsPage() {
     fetchStats();
   }, [fetchStats]);
 
-  const tableColumns = useMemo(() => getColumns(handleDelete), [handleDelete]);
+  const tableColumns = useMemo(() => getColumns(region, handleDelete), [region, handleDelete]);
 
   const exportData = () => {
     try {
-      const formatDate = (d: string) =>
-        new Date(d).toLocaleDateString("en-CA", { dateStyle: "short" });
-      const formatCad = (n: number) =>
-        new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
       const csvContent = [
         ["Contact Name", "Email", "Phone", "Total", "Status", "Submitted Date"],
         ...filteredRequests.map((request) => [
           request.contactName,
           request.email,
           request.phone,
-          formatCad(Number(request.orderTotal)),
+          money(Number(request.orderTotal)),
           request.status,
-          formatDate(request.submittedAt),
+          date(request.submittedAt, { dateStyle: "short" }),
         ]),
       ]
         .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
@@ -136,7 +134,7 @@ export default function WholesaleRequestsPage() {
   };
 
   return (
-    <div className="px-8 py-10">
+    <div className="px-4 py-6 sm:px-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Wholesale Requests</h1>
@@ -308,6 +306,9 @@ export default function WholesaleRequestsPage() {
                 columns={tableColumns}
                 data={filteredRequests}
                 searchKey="contactName"
+                hideSearch
+                viewStorageKey="wholesale"
+                renderCard={(row) => renderWholesaleCard(row, region, handleDelete)}
               />
               {totalPages > 1 && (
                 <div className="flex items-center justify-between pt-4">

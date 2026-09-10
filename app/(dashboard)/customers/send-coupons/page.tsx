@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import Link from "next/link";
 import { ArrowLeft, Send, Loader2, Plus, Pencil, Trash2 } from "lucide-react";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 import toast from "react-hot-toast";
 
 type FilterType = "withOrders" | "topN" | "minSpent";
@@ -262,8 +263,7 @@ export default function SendCouponsPage() {
     }
   };
 
-  const formatCad = (n: number) =>
-    new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
+  const { money: formatCad } = useMoney();
 
   return (
     <div className="px-10 py-5 space-y-6">

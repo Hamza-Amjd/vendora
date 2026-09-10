@@ -4,8 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import toast from "react-hot-toast";
 
-import { Separator } from "../ui/separator";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -18,9 +19,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "../ui/textarea";
 import ImageUpload from "../custom ui/ImageUpload";
-import { useState } from "react";
-import toast from "react-hot-toast";
-import Delete from "../custom ui/Delete";
+import FormSection from "@/components/layout/FormSection";
+import StickyFormActions from "@/components/layout/StickyFormActions";
 import { CollectionType } from "@/lib/types";
 
 const formSchema = z.object({
@@ -30,12 +30,11 @@ const formSchema = z.object({
 });
 
 interface CollectionFormProps {
-  initialData?: CollectionType | null; //Must have "?" to make it optional
+  initialData?: CollectionType | null;
 }
 
 const CollectionForm: React.FC<CollectionFormProps> = ({ initialData }) => {
   const router = useRouter();
-
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -49,12 +48,14 @@ const CollectionForm: React.FC<CollectionFormProps> = ({ initialData }) => {
         },
   });
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement> | React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyPress = (
+    e: React.KeyboardEvent<HTMLInputElement> | React.KeyboardEvent<HTMLTextAreaElement>
+  ) => {
     if (e.key === "Enter") {
       e.preventDefault();
     }
-  }
-  
+  };
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       setLoading(true);
@@ -66,30 +67,22 @@ const CollectionForm: React.FC<CollectionFormProps> = ({ initialData }) => {
         body: JSON.stringify(values),
       });
       if (res.ok) {
-        setLoading(false);
         toast.success(`Collection ${initialData ? "updated" : "created"}`);
-        window.location.href = "/collections";
         router.push("/collections");
+        router.refresh();
       }
     } catch (err) {
       console.log("[collections_POST]", err);
       toast.error("Something went wrong! Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="p-10">
-      {initialData ? (
-        <div className="flex items-center justify-between">
-          <p className="text-heading2-bold">Edit Collection</p>
-          <Delete id={initialData._id} item="collection" />
-        </div>
-      ) : (
-        <p className="text-heading2-bold">Create Collection</p>
-      )}
-      <Separator className="bg-grey-1 mt-4 mb-7" />
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 pb-4">
+        <FormSection title="Collection details" description="Title, description, and cover image.">
           <FormField
             control={form.control}
             name="title"
@@ -133,21 +126,22 @@ const CollectionForm: React.FC<CollectionFormProps> = ({ initialData }) => {
               </FormItem>
             )}
           />
-          <div className="flex gap-10">
-            <Button type="submit" className="bg-blue-1 text-white">
-              Submit
-            </Button>
-            <Button
-              type="button"
-              onClick={() => router.push("/collections")}
-              className="bg-blue-1 text-white"
-            >
-              Discard
-            </Button>
-          </div>
-        </form>
-      </Form>
-    </div>
+        </FormSection>
+        <StickyFormActions>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/collections")}
+            className="w-full sm:w-auto"
+          >
+            Discard
+          </Button>
+          <Button type="submit" className="w-full bg-slate-900 text-white sm:w-auto" disabled={loading}>
+            {loading ? "Saving..." : "Save"}
+          </Button>
+        </StickyFormActions>
+      </form>
+    </Form>
   );
 };
 

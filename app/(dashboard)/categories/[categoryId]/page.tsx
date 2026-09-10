@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import CategoryForm from "@/components/categories/CategoryForm";
 import DetailPageShell from "@/components/layout/DetailPageShell";
 import Loader from "@/components/custom ui/Loader";
+import Delete from "@/components/custom ui/Delete";
 import { CategoryType } from "@/lib/types";
 
 const CategoryDetails = () => {
@@ -49,27 +50,16 @@ const CategoryDetails = () => {
     }
   };
 
-  const handleDeleteCategory = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`/api/categories/${params.categoryId}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        setLoading(false);
-        router.push("/categories");
-      }
-    } catch (err) {
-      console.log("[deleteCategory_DELETE]", err);
-      alert("Failed to delete category");
-    }
-  };
-
   return (
     <DetailPageShell
       title={loading ? "Category" : categoryDetails?.name ?? "Category"}
       subtitle={!loading ? "Edit category name and image." : undefined}
       backHref="/categories"
+      actions={
+        !loading && categoryDetails ? (
+          <Delete item="category" id={categoryDetails._id} />
+        ) : undefined
+      }
     >
       {loading ? (
         <Loader />
@@ -77,7 +67,6 @@ const CategoryDetails = () => {
         <CategoryForm
           initialData={categoryDetails}
           onSubmit={handleUpdateCategory}
-          onDelete={handleDeleteCategory}
         />
       )}
     </DetailPageShell>

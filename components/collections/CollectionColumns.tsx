@@ -1,27 +1,53 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import Delete from "../custom ui/Delete";
 import Link from "next/link";
+
+import Delete from "../custom ui/Delete";
+import EntityThumbnail from "../custom ui/EntityThumbnail";
 import { CollectionType } from "@/lib/types";
+
+export function renderCollectionCard(collection: CollectionType) {
+  return (
+    <div className="flex items-center gap-3">
+      <EntityThumbnail src={collection.image} alt={collection.title} />
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/collections/${collection._id}`}
+          className="font-semibold text-slate-900 hover:text-green-700"
+        >
+          {collection.title}
+        </Link>
+        <p className="text-xs text-slate-500">
+          {collection.products?.length ?? 0} product
+          {(collection.products?.length ?? 0) === 1 ? "" : "s"}
+        </p>
+      </div>
+      <Delete item="collection" id={collection._id} />
+    </div>
+  );
+}
 
 export const columns: ColumnDef<CollectionType>[] = [
   {
     accessorKey: "title",
     header: "Title",
     cell: ({ row }) => (
-      <Link
-        href={`/collections/${row.original._id}`}
-        className="hover:text-red-1"
-      >
-        {row.original.title}
-      </Link>
+      <div className="flex items-center gap-3">
+        <EntityThumbnail src={row.original.image} alt={row.original.title} />
+        <Link
+          href={`/collections/${row.original._id}`}
+          className="font-medium text-slate-900 hover:text-green-700"
+        >
+          {row.original.title}
+        </Link>
+      </div>
     ),
   },
   {
     accessorKey: "products",
     header: "Products",
-    cell: ({ row }) => <p>{row.original.products.length}</p>,
+    cell: ({ row }) => <p>{row.original.products?.length ?? 0}</p>,
   },
   {
     id: "actions",

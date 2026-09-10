@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { DataTable } from "@/components/custom ui/DataTable"
-import { columns } from "@/components/orderItems/OrderItemsColums"
+import { getColumns } from "@/components/orderItems/OrderItemsColums"
+import { useMoney } from "@/components/providers/StoreConfigProvider"
 import DetailPageShell from "@/components/layout/DetailPageShell"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -50,8 +51,6 @@ interface OrderDetailsClientProps {
     customer: any
 }
 
-const formatCad = (n: number) =>
-    new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
 
 const hasAddressValue = (value?: string) => {
     const trimmed = value?.trim();
@@ -71,6 +70,8 @@ const AddressField = ({ label, value }: { label: string; value?: string }) => {
 
 export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDetails, customer }) => {
     const router = useRouter()
+    const { region, money: formatCad, date } = useMoney()
+    const itemColumns = useMemo(() => getColumns(region), [region])
     const [loading, setLoading] = useState(false)
 
     const copyToClipboard = (text: string, label: string) => {
@@ -154,7 +155,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
     }
 
     const placedDate = isMounted && orderDetails.createdAt
-        ? new Date(orderDetails.createdAt).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })
+        ? date(orderDetails.createdAt, { dateStyle: "medium", timeStyle: "short" })
         : "";
 
     const sectionClass = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -230,7 +231,14 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                 <div className="flex flex-col gap-6 lg:col-span-2">
                     <div className={sectionClass}>
                         <h2 className={sectionTitle}><Package className="h-4 w-4 text-slate-400" />Order items</h2>
-                        <DataTable columns={columns} data={orderDetails.products} searchKey="product" hideSearch={orderDetails.products.length <= 5} />
+                        <DataTable
+                          columns={itemColumns}
+                          data={orderDetails.products}
+                          searchKey="product"
+                          hideSearch={orderDetails.products.length <= 5}
+                          hideViewToggle
+                          viewStorageKey="order-items"
+                        />
                     </div>
 
                     <div className={sectionClass}>
@@ -288,7 +296,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                         <p className="text-small-bold text-slate-900">Payment proof</p>
                                         {orderDetails.paymentProofUploadedAt && (
                                             <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
-                                                Uploaded {new Date(orderDetails.paymentProofUploadedAt).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}
+                                                Uploaded {date(orderDetails.paymentProofUploadedAt, { dateStyle: "medium", timeStyle: "short" })}
                                             </span>
                                         )}
                                     </div>

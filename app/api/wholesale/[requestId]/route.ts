@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
+import { getStoreConfig } from "@/lib/store-config";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getWholesaleStatusUpdateTemplate } from "@/lib/email-templates";
 import { sendMail } from "@/lib/mailer";
@@ -95,10 +96,12 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ requestId
     ) {
       try {
         const subject = `Wholesale request ${newStatus} – #${wholesaleRequest._id.toString().slice(-6).toUpperCase()}`;
+        const { region } = await getStoreConfig(ctx);
         const html = getWholesaleStatusUpdateTemplate(
           wholesaleRequest,
           newStatus,
-          body.adminNotes
+          body.adminNotes,
+          region
         );
         await sendMail(ctx.tenant, wholesaleRequest.email, subject, html);
       } catch (emailErr) {

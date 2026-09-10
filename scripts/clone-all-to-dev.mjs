@@ -65,6 +65,26 @@ for (const { slug, source: sourceName, dest: destName } of plan) {
   const source = await mongoose.createConnection(uri, { dbName: sourceName }).asPromise();
   const dest = await mongoose.createConnection(uri, { dbName: destName }).asPromise();
 
+  if (destName === sourceName) {
+    throw new Error(`Safety check failed: destName (${destName}) matches sourceName (${sourceName})`);
+  }
+
+  console.log(`   Cleaning all existing collections in ${destName}...`);
+  const destCollections = (await dest.db.listCollections().toArray())
+    .map((c) => c.name)
+    .filter((name) => !name.startsWith("system."));
+
+  for (const colName of destCollections) {
+    const col = dest.db.collection(colName);
+    try {
+      await col.drop();
+      console.log(`   dropped collection: ${colName}`);
+    } catch {
+      await col.deleteMany({});
+      console.log(`   emptied collection: ${colName}`);
+    }
+  }
+
   const names = (await source.db.listCollections().toArray())
     .map((c) => c.name)
     .filter((name) => !name.startsWith("system."));

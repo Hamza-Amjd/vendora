@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import DetailPageShell from "@/components/layout/DetailPageShell";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -13,15 +14,6 @@ import {
 } from "@/components/ui/table";
 import { MapPin, Phone, Mail, User, ShoppingBag } from "lucide-react";
 
-const formatCad = (n: number) =>
-  new Intl.NumberFormat("en-CA", {
-    style: "currency",
-    currency: "CAD",
-    minimumFractionDigits: 2,
-  }).format(n);
-
-const formatDate = (d: string | Date) =>
-  new Date(d).toLocaleString("en-CA", { dateStyle: "short", timeStyle: "short" });
 
 const fulfillmentStyles: Record<string, string> = {
   Delivered: "bg-green-600 text-white",
@@ -74,6 +66,8 @@ const sectionClass = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
 const sectionTitle = "mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900";
 
 export function CustomerDetailsClient({ customer, orders }: CustomerDetailsClientProps) {
+  const { money: formatCad, date } = useMoney();
+  const formatDate = (d: string | Date) => date(d, { dateStyle: "short", timeStyle: "short" });
   const addr = customer.address;
   const fullAddress = addr
     ? [addr.line1, addr.line2, addr.city, addr.state, addr.postalCode, addr.country]

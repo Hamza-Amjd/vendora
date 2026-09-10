@@ -2,13 +2,14 @@
 
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
 import Loader from "@/components/custom ui/Loader";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/custom ui/DataTable";
-import { columns } from "@/components/products/ProductColumns";
+import { getColumns, renderProductCard } from "@/components/products/ProductColumns";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 import { ProductType } from "@/lib/types";
 import DashboardPageFrame from "@/components/layout/DashboardPageFrame";
 
@@ -17,6 +18,8 @@ const Products = () => {
 
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<ProductType[]>([]);
+  const { region } = useMoney();
+  const columns = useMemo(() => getColumns(region), [region]);
 
   const getProducts = async () => {
     try {
@@ -49,7 +52,18 @@ const Products = () => {
         </Button>
       }
     >
-      {loading ? <Loader /> : <DataTable columns={columns} data={products} searchKey="title" />}
+      {loading ? (
+        <Loader />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={products}
+          searchKey="title"
+          searchPlaceholder="Search products..."
+          viewStorageKey="products"
+          renderCard={(product) => renderProductCard(product, region)}
+        />
+      )}
     </DashboardPageFrame>
   );
 };

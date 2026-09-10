@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getStripe } from "@/lib/stripe";
 import { getTenantSecrets } from "@/lib/platform/tenants";
+import { getStoreConfig } from "@/lib/store-config";
 import mongoose from "mongoose";
 
 export const POST = async (req: NextRequest) => {
@@ -45,10 +46,7 @@ export const POST = async (req: NextRequest) => {
         });
 
         try {
-          const { ctx, error } = await requireTenantContext(req);
-    if (error) return error;
-    const stripe = getStripe(ctx.tenant);
-    const { Customer, Order, Product, Subscription } = ctx.models;
+          const { Subscription } = ctx.models;
           const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
           await Subscription.findOneAndUpdate(
             { stripeSubscriptionId: subscriptionId },
@@ -70,10 +68,7 @@ export const POST = async (req: NextRequest) => {
         return new NextResponse("Subscription recorded", { status: 200 });
       }
 
-      const { ctx, error } = await requireTenantContext(req);
-    if (error) return error;
-    const stripe = getStripe(ctx.tenant);
-    const { Customer, Order, Product, Subscription } = ctx.models;
+      const { Customer, Order, Product } = ctx.models;
 
       // Expand line items to get full product data and metadata
       let retrieveSession;
@@ -265,12 +260,13 @@ export const POST = async (req: NextRequest) => {
         console.log("Attempting to send order emails...");
         const { getOrderConfirmationTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
         const { sendMail } = await import("@/lib/mailer");
+        const { region } = await getStoreConfig(ctx);
 
         // To Customer
         if (customerInfo.email) {
           await sendMail(ctx.tenant, customerInfo.email,
             `Order Confirmation #${newOrder._id.toString().slice(-6).toUpperCase()}`,
-            getOrderConfirmationTemplate(newOrder, customerInfo)
+            getOrderConfirmationTemplate(newOrder, customerInfo, region)
           );
         }
 
@@ -278,8 +274,8 @@ export const POST = async (req: NextRequest) => {
         const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
         if (adminEmail) {
           await sendMail(ctx.tenant, adminEmail,
-            "🚀 New Order Received - Truly Didas",
-            getAdminOrderAlertTemplate(newOrder, customerInfo)
+            `🚀 New Order Received - ${ctx.tenant.branding?.displayName || ctx.tenant.name}`,
+            getAdminOrderAlertTemplate(newOrder, customerInfo, region)
           );
         }
         console.log("Order emails sent successfully");
@@ -291,10 +287,7 @@ export const POST = async (req: NextRequest) => {
     if (event.type === "customer.subscription.deleted") {
       const subscription = event.data.object as any;
       try {
-        const { ctx, error } = await requireTenantContext(req);
-    if (error) return error;
-    const stripe = getStripe(ctx.tenant);
-    const { Customer, Order, Product, Subscription } = ctx.models;
+        const { Subscription } = ctx.models;
         await Subscription.findOneAndUpdate(
           { stripeSubscriptionId: subscription.id },
           { status: "canceled", canceledAt: new Date() }

@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback, use } from "react";
 import Loader from "@/components/custom ui/Loader";
 import DetailPageShell from "@/components/layout/DetailPageShell";
 import CollectionForm from "@/components/collections/CollectionForm";
+import Delete from "@/components/custom ui/Delete";
 import { CollectionType } from "@/lib/types";
 
 const CollectionDetails = (props: { params: Promise<{ collectionId: string }>}) => {
@@ -34,6 +35,11 @@ const CollectionDetails = (props: { params: Promise<{ collectionId: string }>}) 
       title={loading ? "Collection" : collectionDetails?.title ?? "Collection"}
       subtitle={!loading ? "Edit collection details and products." : undefined}
       backHref="/collections"
+      actions={
+        !loading && collectionDetails ? (
+          <Delete item="collection" id={collectionDetails._id} />
+        ) : undefined
+      }
     >
       {loading ? <Loader /> : <CollectionForm initialData={collectionDetails} />}
     </DetailPageShell>

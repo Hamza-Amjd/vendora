@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { DataTable } from '@/components/custom ui/DataTable'
-import { columns } from '@/components/customers/CustomerColumns'
+import CustomersTable from '@/components/customers/CustomersTable'
 import { Button } from '@/components/ui/button'
 import DashboardPageFrame from '@/components/layout/DashboardPageFrame'
 import { getSessionModels } from '@/lib/session-server'
@@ -26,7 +25,7 @@ const Customers = async () => {
         </Button>
       }
     >
-      <DataTable columns={columns} data={customers} searchKey='name'/>
+      <CustomersTable data={customers} />
     </DashboardPageFrame>
   )
 }

@@ -46,7 +46,9 @@ export const wholesaleRequestSchema = new mongoose.Schema({
       quantity: {
         type: Number,
         required: true,
-        min: 3,
+        // The minimum is per-store (Settings > Wholesale) and enforced in the
+        // route: the schema has no tenant context to read it from.
+        min: 1,
       },
       unitPrice: {
         type: Number,

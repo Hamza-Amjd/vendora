@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useMoney } from "@/components/providers/StoreConfigProvider"
 import DetailPageShell from "@/components/layout/DetailPageShell"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -31,8 +32,6 @@ interface SubscriptionDetailsClientProps {
     subscription: any
 }
 
-const formatCad = (n: number) =>
-    new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
 
 const statusBadgeClass: Record<string, string> = {
     active: "border-green-200 bg-green-50 text-green-800",
@@ -42,6 +41,7 @@ const statusBadgeClass: Record<string, string> = {
 
 export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps> = ({ subscription }) => {
     const router = useRouter()
+    const { money: formatCad, date } = useMoney()
     const [loading, setLoading] = useState(false)
     const isManual = subscription.paymentMethod === "manual"
 
@@ -78,7 +78,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
     }
 
     const startedDate = subscription.startDate
-        ? new Date(subscription.startDate).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })
+        ? date(subscription.startDate, { dateStyle: "medium", timeStyle: "short" })
         : ""
 
     const sectionClass = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -160,7 +160,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                             <p className="text-small-bold text-slate-900">Payment proof</p>
                                             {subscription.paymentProofUploadedAt && (
                                                 <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
-                                                    Uploaded {new Date(subscription.paymentProofUploadedAt).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}
+                                                    Uploaded {date(subscription.paymentProofUploadedAt, { dateStyle: "medium", timeStyle: "short" })}
                                                 </span>
                                             )}
                                         </div>

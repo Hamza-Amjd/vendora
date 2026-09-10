@@ -281,6 +281,45 @@ cannot wipe a live Stripe key.
 
 The page also prints the exact `VITE_API_URL` and webhook URL for that store.
 
+## Commerce configuration
+
+Where `/settings/store` covers *infrastructure* (which database, which Stripe
+account), **Settings** (`/settings`) covers *how the store sells*. It is stored in
+the tenant's own `settings` collection, not the platform registry, so a store
+owner can edit it and the storefront can read it over the public
+`GET /api/settings` endpoint.
+
+| Tab | Controls |
+|---|---|
+| Regional | `region.currency`, `region.locale`, `region.country` |
+| Payments | Stripe vs manual, promotion codes, address/phone collection, invoices, order minimums, redirect paths |
+| Shipping | Allowed countries, shipping rates, free-shipping threshold |
+| Tax | Stripe Tax on/off |
+| Pantry Club | Plan name, price, Stripe Price ID |
+| Wholesale | Minimum order quantity |
+
+Read it with `getStoreConfig(ctx)` (`lib/store-config.ts`), which merges the
+stored document over `DEFAULT_STORE_CONFIG` and caches per tenant for 60s -
+`POST /api/settings` calls `invalidateStoreConfig(slug)`. A store that has never
+opened the page gets the defaults, which reproduce the previous hardcoded
+behaviour exactly (CAD, `CA`/`US`, $5.99 standard shipping).
+
+Currency helpers live in `lib/currency.ts`. Use `formatMoney` for display and
+**`toMinorUnits(amount, currency)` for anything sent to Stripe** - `* 100` is
+wrong for zero-decimal currencies such as JPY. In the admin UI, client
+components get the store's currency from `useMoney()`
+(`components/providers/StoreConfigProvider`), seeded once in the dashboard
+layout; server components call `getSessionStoreConfig()`.
+
+**Checkout is server-authoritative.** `POST /api/checkout` ignores any
+`currency` or `pricing` sent in the request body and derives both from this
+config - a storefront cannot choose the settlement currency or set its own
+shipping cost.
+
+> Stripe does not onboard accounts in every region it can display. PKR is the
+> case in hand: a Pakistani store must run `checkoutMethod: "manual"`. The
+> Regional tab warns when the selected currency and Stripe are incompatible.
+
 ## Security notes
 
 - `.env` is gitignored here. It is committed in the old `truly-didas-admin`

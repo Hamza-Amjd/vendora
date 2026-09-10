@@ -6,7 +6,6 @@ import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { ProductType, CollectionType } from "@/lib/types";
 
-import { Separator } from "../ui/separator";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -21,10 +20,21 @@ import { Textarea } from "../ui/textarea";
 import ImageUpload from "../custom ui/ImageUpload";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import Delete from "../custom ui/Delete";
 import MultiSelect from "../custom ui/MultiSelect";
 import Loader from "../custom ui/Loader";
 import MultiText from "../custom ui/MultiText";
+import FormSection from "@/components/layout/FormSection";
+import StickyFormActions from "@/components/layout/StickyFormActions";
+import { Switch } from "@/components/ui/switch";
+import { useStoreConfig } from "@/components/providers/StoreConfigProvider";
+import { isProductFieldEnabled, type ProductFieldKey } from "@/lib/product-fields";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const sizeSchema = z.object({
   name: z.string().min(1),
@@ -103,6 +113,9 @@ interface ProductFormProps {
 }
 
 const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
+  const { productFields } = useStoreConfig();
+  // Per-store field visibility; an unconfigured store shows every field.
+  const shows = (key: ProductFieldKey) => isProductFieldEnabled(productFields, key);
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [collections, setCollections] = useState<CollectionType[]>([]);
@@ -378,18 +391,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
   return loading ? (
     <Loader />
   ) : (
-    <div className="p-10">
-      {initialData ? (
-        <div className="flex items-center justify-between">
-          <p className="text-heading2-bold">Edit Product</p>
-          <Delete id={initialData._id} item="product" />
-        </div>
-      ) : (
-        <p className="text-heading2-bold">Create Product</p>
-      )}
-      <Separator className="bg-grey-1 mt-4 mb-7" />
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 pb-4">
+        <FormSection title="Basics" description="Title, description, and media.">
           <FormField
             control={form.control}
             name="title"
@@ -426,91 +430,101 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="productOverview"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Product Overview</FormLabel>
-                <FormControl>
-                  <Textarea
-                    placeholder="Product Overview"
-                    {...field}
-                    rows={6}
-                    className="resize-y"
-                    style={{ whiteSpace: 'pre-wrap' }}
-                  />
-                </FormControl>
-                <FormMessage className="text-red-1" />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="features"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Features</FormLabel>
-                <FormControl>
-                  <MultiText
-                    placeholder="Features"
-                    value={field.value}
-                    onChange={(feature) =>
-                      field.onChange([...field.value, feature])
-                    }
-                    onRemove={(featureToRemove) =>
-                      field.onChange([
-                        ...field.value.filter(
-                          (feature) => feature !== featureToRemove
-                        ),
-                      ])
-                    }
-                  />
-                </FormControl>
-                <FormMessage className="text-red-1" />
-              </FormItem>
-            )}
-          />
+          {shows("productOverview") && (
+            <FormField
+              control={form.control}
+              name="productOverview"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Product Overview</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Product Overview"
+                      {...field}
+                      rows={6}
+                      className="resize-y"
+                      style={{ whiteSpace: 'pre-wrap' }}
+                    />
+                  </FormControl>
+                  <FormMessage className="text-red-1" />
+                </FormItem>
+              )}
+            />
+          )}
+          {shows("features") && (
+            <FormField
+              control={form.control}
+              name="features"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Features</FormLabel>
+                  <FormControl>
+                    <MultiText
+                      placeholder="Features"
+                      value={field.value}
+                      onChange={(feature) =>
+                        field.onChange([...field.value, feature])
+                      }
+                      onRemove={(featureToRemove) =>
+                        field.onChange([
+                          ...field.value.filter(
+                            (feature) => feature !== featureToRemove
+                          ),
+                        ])
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage className="text-red-1" />
+                </FormItem>
+              )}
+            />
+          )}
           <div className="md:grid md:grid-cols-2 gap-8 mb-8">
-            <FormField
-              control={form.control}
-              name="flavour"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Type / Flavour</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Wildflower Honey, A2 Ghee" {...field} onKeyDown={handleKeyPress} />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="biologicalSource"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Biological Source</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Bees, Cow, Buffalo" {...field} onKeyDown={handleKeyPress} />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="edition"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Edition</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Limited Edition, Spring Harvest" {...field} onKeyDown={handleKeyPress} />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
+            {shows("flavour") && (
+              <FormField
+                control={form.control}
+                name="flavour"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Type / Flavour</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Wildflower Honey, A2 Ghee" {...field} onKeyDown={handleKeyPress} />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("biologicalSource") && (
+              <FormField
+                control={form.control}
+                name="biologicalSource"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Biological Source</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Bees, Cow, Buffalo" {...field} onKeyDown={handleKeyPress} />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("edition") && (
+              <FormField
+                control={form.control}
+                name="edition"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Edition</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Limited Edition, Spring Harvest" {...field} onKeyDown={handleKeyPress} />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
           <FormField
             control={form.control}
@@ -538,42 +552,48 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
             )}
           />
           <div className="md:grid md:grid-cols-2 gap-8 mb-8">
-            <FormField
-              control={form.control}
-              name="brand"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Brand</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Brand Name"
-                      {...field}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="warranty"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Warranty</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g. 1 Year"
-                      {...field}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
+            {shows("brand") && (
+              <FormField
+                control={form.control}
+                name="brand"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Brand</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Brand Name"
+                        {...field}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("warranty") && (
+              <FormField
+                control={form.control}
+                name="warranty"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Warranty</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g. 1 Year"
+                        {...field}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
-          <div className="md:grid md:grid-cols-2 lg:grid-cols-4 gap-8 space-y-8 md:space-y-0">
+        </FormSection>
+        <FormSection title="Pricing & inventory" description="Price, category, stock, and merchandising tags.">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 md:gap-8">
             <FormField
               control={form.control}
               name="price"
@@ -594,27 +614,29 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="wholesalePrice"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Wholesale Price ($)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      placeholder="Wholesale price (0 = not for wholesale)"
-                      step="0.01"
-                      min="0"
-                      value={field.value}
-                      onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
+            {shows("wholesalePrice") && (
+              <FormField
+                control={form.control}
+                name="wholesalePrice"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Wholesale Price ($)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="Wholesale price (0 = not for wholesale)"
+                        step="0.01"
+                        min="0"
+                        value={field.value}
+                        onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="discount"
@@ -642,22 +664,20 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category</FormLabel>
-                  <FormControl>
-                    <select
-                      value={field.value}
-                      onChange={(e) =>
-                        field.onChange(e.target.value)
-                      }
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Select a category</option>
+                  <Select value={field.value || undefined} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
                       {categories.map((category) => (
-                        <option key={category._id} value={category.name}>
+                        <SelectItem key={category._id} value={category.name}>
                           {category.name}
-                        </option>
+                        </SelectItem>
                       ))}
-                    </select>
-                  </FormControl>
+                    </SelectContent>
+                  </Select>
                   <FormMessage className="text-red-1" />
                 </FormItem>
               )}
@@ -682,144 +702,142 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="tags"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tags</FormLabel>
-                  <FormControl>
-                    <MultiText
-                      placeholder="Tags"
-                      value={field.value}
-                      onChange={(tag) => field.onChange([...field.value, tag])}
-                      onRemove={(tagToRemove) =>
-                        field.onChange([
-                          ...field.value.filter((tag) => tag !== tagToRemove),
-                        ])
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
+            {shows("tags") && (
+              <FormField
+                control={form.control}
+                name="tags"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tags</FormLabel>
+                    <FormControl>
+                      <MultiText
+                        placeholder="Tags"
+                        value={field.value}
+                        onChange={(tag) => field.onChange([...field.value, tag])}
+                        onRemove={(tagToRemove) =>
+                          field.onChange([
+                            ...field.value.filter((tag) => tag !== tagToRemove),
+                          ])
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
-
-          <Separator className="bg-grey-1 mt-4 mb-7" />
-          <p className="text-heading3-bold">Reviews &amp; Merchandising</p>
-
-          <div className="md:grid md:grid-cols-2 gap-8">
-            <FormField
-              control={form.control}
-              name="isBestSeller"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                  <FormControl>
-                    <input
-                      type="checkbox"
-                      checked={field.value}
-                      onChange={field.onChange}
-                      className="h-4 w-4"
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>Best Seller</FormLabel>
+        </FormSection>
+        <FormSection title="Reviews & merchandising">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+            {shows("isBestSeller") && (
+              <FormField
+                control={form.control}
+                name="isBestSeller"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between space-y-0 rounded-md border p-4">
+                    <div className="space-y-1 pr-4">
+                      <FormLabel>Best Seller</FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Shows a Best Seller badge on the storefront.
+                      </p>
+                    </div>
+                    <FormControl>
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("rating") && (
+              <FormField
+                control={form.control}
+                name="rating"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Star rating (0–5)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={5}
+                        step={0.1}
+                        {...field}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("rating") && (
+              <FormField
+                control={form.control}
+                name="reviewCount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Review count</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={0}
+                        {...field}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
+            {shows("stripePriceId") && (
+              <FormField
+                control={form.control}
+                name="stripePriceId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pantry Club Stripe Price ID</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="price_..."
+                        {...field}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
                     <p className="text-xs text-muted-foreground">
-                      Shows a Best Seller badge on the storefront.
+                      Optional. Recurring Stripe Price for monthly Pantry Club subscription.
                     </p>
-                  </div>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="rating"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Star rating (0–5)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={5}
-                      step={0.1}
-                      {...field}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="reviewCount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Review count</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      {...field}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="stripePriceId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Pantry Club Stripe Price ID</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="price_..."
-                      {...field}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground">
-                    Optional. Recurring Stripe Price for monthly Pantry Club subscription.
-                  </p>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
-
-          <Separator className="bg-grey-1 mt-4 mb-7" />
-          <p className="text-heading3-bold">Pre-order & Delivery Info</p>
-
-          <div className="md:grid md:grid-cols-2 gap-8">
-            <FormField
-              control={form.control}
-              name="isPreorder"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                  <FormControl>
-                    <input
-                      type="checkbox"
-                      checked={field.value}
-                      onChange={field.onChange}
-                      className="h-4 w-4"
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>This is a Pre-order product</FormLabel>
-                    <p className="text-xs text-muted-foreground">
-                      Enable this to allow customers to pre-order before stock is available.
-                    </p>
-                  </div>
-                </FormItem>
-              )}
-            />
+        </FormSection>
+        <FormSection title="Pre-order & delivery">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+            {shows("isPreorder") && (
+              <FormField
+                control={form.control}
+                name="isPreorder"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between space-y-0 rounded-md border p-4">
+                    <div className="space-y-1 pr-4">
+                      <FormLabel>This is a Pre-order product</FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Enable this to allow customers to pre-order before stock is available.
+                      </p>
+                    </div>
+                    <FormControl>
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            )}
             {form.watch("isPreorder") && (
               <FormField
                 control={form.control}
@@ -839,26 +857,28 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                 )}
               />
             )}
-            <FormField
-              control={form.control}
-              name="deliveryNotice"
-              render={({ field }) => (
-                <FormItem className="col-span-2">
-                  <FormLabel>Delivery Notice / Special Shipping Info</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g. Shipped in insulated packaging. Delivers within 2-3 days."
-                      {...field}
-                      onKeyDown={handleKeyPress}
-                    />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground italic">
-                    This message will be displayed on the product details page.
-                  </p>
-                  <FormMessage className="text-red-1" />
-                </FormItem>
-              )}
-            />
+            {shows("deliveryNotice") && (
+              <FormField
+                control={form.control}
+                name="deliveryNotice"
+                render={({ field }) => (
+                  <FormItem className="col-span-2">
+                    <FormLabel>Delivery Notice / Special Shipping Info</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g. Shipped in insulated packaging. Delivers within 2-3 days."
+                        {...field}
+                        onKeyDown={handleKeyPress}
+                      />
+                    </FormControl>
+                    <p className="text-xs text-muted-foreground italic">
+                      This message will be displayed on the product details page.
+                    </p>
+                    <FormMessage className="text-red-1" />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
           {collections.length > 0 && (
             <FormField
@@ -889,7 +909,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
               )}
             />
           )}
-
+        </FormSection>
+        <FormSection title="Sizes, specs & bundles">
           <FormField
             control={form.control}
             name="sizes"
@@ -906,7 +927,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                     {sizeInputs.map((size, idx) => (
                       <div
                         key={idx}
-                        className="grid grid-cols-4 gap-4 items-start border p-4 rounded-lg bg-gray-50"
+                        className="grid grid-cols-1 gap-4 rounded-lg border bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-4 items-start"
                       >
                         <div className="space-y-2">
                           <FormLabel className="text-xs">Size / Volume</FormLabel>
@@ -979,77 +1000,71 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="specifications"
-            render={() => (
-              <FormItem className="col-span-3">
-                <FormLabel>Specifications</FormLabel>
-                <FormControl>
-                  <div className="flex flex-col gap-4">
-                    {specificationInputs.map((spec, idx) => (
-                      <div
-                        key={idx}
-                        className="flex gap-4 items-end border p-4 rounded-lg bg-gray-50"
-                      >
-                        <div className="space-y-2 flex-1">
-                          <FormLabel className="text-xs">Name</FormLabel>
-                          <Input
-                            placeholder="e.g. Shelf Life"
-                            value={spec.name}
-                            onChange={(e) =>
-                              handleSpecificationChange(idx, "name", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div className="space-y-2 flex-1">
-                          <FormLabel className="text-xs">Value</FormLabel>
-                          <Input
-                            placeholder="e.g. 12 months"
-                            value={spec.value}
-                            onChange={(e) =>
-                              handleSpecificationChange(idx, "value", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          onClick={() => handleRemoveSpecification(idx)}
+          {shows("specifications") && (
+            <FormField
+              control={form.control}
+              name="specifications"
+              render={() => (
+                <FormItem className="col-span-3">
+                  <FormLabel>Specifications</FormLabel>
+                  <FormControl>
+                    <div className="flex flex-col gap-4">
+                      {specificationInputs.map((spec, idx) => (
+                        <div
+                          key={idx}
+                          className="flex gap-4 items-end border p-4 rounded-lg bg-gray-50"
                         >
-                          Remove
-                        </Button>
-                      </div>
-                    ))}
-                    <Button
-                      type="button"
-                      onClick={handleAddSpecification}
-                      className="w-fit"
-                    >
-                      Add Specification
-                    </Button>
-                  </div>
-                </FormControl>
-                <FormMessage className="text-red-1" />
-              </FormItem>
-            )}
-          />
-          <FormField
+                          <div className="space-y-2 flex-1">
+                            <FormLabel className="text-xs">Name</FormLabel>
+                            <Input
+                              placeholder="e.g. Shelf Life"
+                              value={spec.name}
+                              onChange={(e) =>
+                                handleSpecificationChange(idx, "name", e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div className="space-y-2 flex-1">
+                            <FormLabel className="text-xs">Value</FormLabel>
+                            <Input
+                              placeholder="e.g. 12 months"
+                              value={spec.value}
+                              onChange={(e) =>
+                                handleSpecificationChange(idx, "value", e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() => handleRemoveSpecification(idx)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        onClick={handleAddSpecification}
+                        className="w-fit"
+                      >
+                        Add Specification
+                      </Button>
+                    </div>
+                  </FormControl>
+                  <FormMessage className="text-red-1" />
+                </FormItem>
+              )}
+            />
+          )}
+            <FormField
             control={form.control}
             name="isBundle"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 col-span-3">
-                <FormControl>
-                  <input
-                    type="checkbox"
-                    checked={field.value}
-                    onChange={field.onChange}
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600"
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
+              <FormItem className="flex flex-row items-center justify-between space-y-0 rounded-md border p-4">
+                <div className="space-y-1 pr-4">
                   <FormLabel>
                     Is this a Bundle Product?
                   </FormLabel>
@@ -1057,6 +1072,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
                     Check this if this product offers multiple bundle options.
                   </p>
                 </div>
+                <FormControl>
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
               </FormItem>
             )}
           />
@@ -1195,32 +1213,22 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
             />
           )}
 
-          {/* ─── Mix & Match Section ─── */}
-          <Separator className="bg-grey-1 mt-4 mb-7" />
-          <p className="text-heading3-bold">Mix &amp; Match Bundle</p>
-          <p className="text-sm text-muted-foreground mb-4">
-            Enable this to let customers build their own bundle by choosing items from a defined pool.
-          </p>
-
+        </FormSection>
+        <FormSection title="Mix & match bundle" description="Let customers build their own bundle from a defined pool.">
           <FormField
             control={form.control}
             name="isMixAndMatch"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 col-span-3">
-                <FormControl>
-                  <input
-                    type="checkbox"
-                    checked={field.value}
-                    onChange={field.onChange}
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600"
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
+              <FormItem className="flex flex-row items-center justify-between space-y-0 rounded-md border p-4">
+                <div className="space-y-1 pr-4">
                   <FormLabel>Is this a Mix &amp; Match product?</FormLabel>
                   <p className="text-sm text-muted-foreground">
                     Customers will pick N items from the pool you define below. The product&apos;s price becomes the bundle price.
                   </p>
                 </div>
+                <FormControl>
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
               </FormItem>
             )}
           />
@@ -1345,23 +1353,23 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData }) => {
               />
             </>
           )}
+        </FormSection>
 
-          <div className="flex gap-10">
-
-            <Button type="submit" className="bg-blue-1 text-white">
-              Submit
-            </Button>
-            <Button
-              type="button"
-              onClick={() => router.push("/products")}
-              className="bg-blue-1 text-white"
-            >
-              Discard
-            </Button>
-          </div>
-        </form>
-      </Form>
-    </div>
+        <StickyFormActions>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/products")}
+            className="w-full sm:w-auto"
+          >
+            Discard
+          </Button>
+          <Button type="submit" className="w-full bg-slate-900 text-white sm:w-auto">
+            Save
+          </Button>
+        </StickyFormActions>
+      </form>
+    </Form>
   );
 };
 

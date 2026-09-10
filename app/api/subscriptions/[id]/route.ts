@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getStoreConfig } from "@/lib/store-config";
 
 import { filterFieldsForCaller } from "@/lib/api-auth";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
@@ -68,7 +69,7 @@ export const POST = async (req: NextRequest, props: { params: Promise<{ id: stri
               customerEmail: subscription.customerEmail,
               totalAmount: subscription.planPrice,
               paymentProofUrl: subscription.paymentProofUrl,
-            })
+            }, (await getStoreConfig(ctx)).region)
           );
         }
       } catch (emailErr) {

@@ -5,10 +5,12 @@ import { isDevelopment } from "./env";
 /**
  * One MongoClient for the whole platform.
  *
- * The default database stays on the legacy Truly Didas db so that routes which
- * have not been migrated to `tenantModels()` keep behaving exactly as before.
- * Everything tenant-aware goes through `useDb()`, which shares this same
- * connection pool - it does not open a second connection.
+ * Every route is now tenant-aware and goes through `useDb()`, which shares this
+ * connection pool rather than opening a second one - nothing reads the default
+ * database any more. LEGACY_DB_NAME only names the connection's default db; it
+ * would matter again if a model were imported by its default export instead of
+ * through `tenantModels()`, which is why those default exports should stay
+ * unused.
  */
 const LEGACY_DB_NAME =
   process.env.LEGACY_DB_NAME ||

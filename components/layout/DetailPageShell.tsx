@@ -35,7 +35,7 @@ const DetailPageShell = ({
       )}
     >
       <div className="flex-1 overflow-y-auto">
-        <div className={cn("mx-auto space-y-6 px-4 py-6", maxWidthClass)}>
+        <div className={cn("mx-auto space-y-6 px-4 py-6 pb-28 sm:px-6 sm:pb-6", maxWidthClass)}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
               <Link

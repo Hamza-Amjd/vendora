@@ -2,6 +2,7 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
+import { formatMoney, formatStoreDate, type Region } from "@/lib/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowUpDown, MoreHorizontal, Trash2 } from "lucide-react";
@@ -75,12 +76,34 @@ const getStatusBadge = (status: string) => {
   );
 };
 
-const formatCad = (n: number) =>
-  new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
-const formatDateEnCA = (d: string) =>
-  new Date(d).toLocaleDateString("en-CA", { dateStyle: "short" });
+const shortDate = (d: string, region: Region) =>
+  formatStoreDate(d, region.locale, { dateStyle: "short" });
 
-export function getColumns(onDelete?: (id: string) => void): ColumnDef<WholesaleRequest>[] {
+export function renderWholesaleCard(
+  request: WholesaleRequest,
+  region: Region,
+  onDelete?: (id: string) => void
+) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <Link href={`/wholesale/${request._id}`} className="min-w-0 flex-1 space-y-1">
+        <p className="font-mono text-sm font-semibold text-blue-600">
+          #{request._id.slice(-6).toUpperCase()}
+        </p>
+        <p className="font-medium text-slate-900">{request.contactName}</p>
+        <p className="text-xs text-slate-500">{request.email}</p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {getStatusBadge(request.status)}
+          <span className="text-sm font-semibold">{formatMoney(request.orderTotal, region)}</span>
+          <span className="text-xs text-slate-500">{shortDate(request.submittedAt, region)}</span>
+        </div>
+      </Link>
+      <ActionsCell wholesaleRequest={request} onDelete={onDelete} />
+    </div>
+  );
+}
+
+export function getColumns(region: Region, onDelete?: (id: string) => void): ColumnDef<WholesaleRequest>[] {
   return [
   {
     id: "requestId",
@@ -113,10 +136,12 @@ export function getColumns(onDelete?: (id: string) => void): ColumnDef<Wholesale
   {
     accessorKey: "email",
     header: "Email",
+    meta: { hideOnMobile: true },
   },
   {
     accessorKey: "phone",
     header: "Phone",
+    meta: { hideOnMobile: true },
   },
   {
     accessorKey: "orderTotal",
@@ -133,12 +158,13 @@ export function getColumns(onDelete?: (id: string) => void): ColumnDef<Wholesale
     },
     cell: ({ row }) => {
       const amount = parseFloat(row.getValue("orderTotal"));
-      return <div className="font-medium">{formatCad(amount)}</div>;
+      return <div className="font-medium">{formatMoney(amount, region)}</div>;
     },
   },
   {
     accessorKey: "products",
     header: "Products",
+    meta: { hideOnMobile: true },
     cell: ({ row }) => {
       const products = row.getValue("products") as any[];
       return (
@@ -151,9 +177,10 @@ export function getColumns(onDelete?: (id: string) => void): ColumnDef<Wholesale
   {
     accessorKey: "preferredDeliveryDate",
     header: "Delivery Date",
+    meta: { hideOnMobile: true },
     cell: ({ row }) => {
       const date = row.getValue("preferredDeliveryDate") as string;
-      return <div className="text-sm">{formatDateEnCA(date)}</div>;
+      return <div className="text-sm">{shortDate(date, region)}</div>;
     },
   },
   {
@@ -178,7 +205,7 @@ export function getColumns(onDelete?: (id: string) => void): ColumnDef<Wholesale
     },
     cell: ({ row }) => {
       const date = row.getValue("submittedAt") as string;
-      return <div className="text-sm">{formatDateEnCA(date)}</div>;
+      return <div className="text-sm">{shortDate(date, region)}</div>;
     },
   },
   {
@@ -190,8 +217,6 @@ export function getColumns(onDelete?: (id: string) => void): ColumnDef<Wholesale
   },
 ];
 }
-
-export const columns = getColumns();
 
 type ActionsCellProps = {
   wholesaleRequest: WholesaleRequest;

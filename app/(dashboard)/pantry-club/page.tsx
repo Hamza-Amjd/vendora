@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,9 +33,6 @@ type Subscription = {
   stripeSubscriptionId?: string;
 };
 
-const formatCad = (n: number) =>
-  new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
-
 const PAGE_SIZE = 10;
 
 const statusBadgeClass: Record<string, string> = {
@@ -44,6 +42,7 @@ const statusBadgeClass: Record<string, string> = {
 };
 
 export default function PantryClubPage() {
+  const { money: formatCad, date } = useMoney();
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -97,7 +96,7 @@ export default function PantryClubPage() {
   };
 
   return (
-    <div className="px-8 py-10">
+    <div className="px-4 py-6 sm:px-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Pantry Club</h1>
@@ -183,7 +182,88 @@ export default function PantryClubPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <div className="space-y-3 lg:hidden">
+                {subscriptions.map((sub) => (
+                  <div key={sub._id} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/pantry-club/${sub._id}`}
+                          className="font-semibold text-slate-900 hover:text-green-700"
+                        >
+                          {sub.customerName || "N/A"}
+                        </Link>
+                        <p className="truncate text-xs text-slate-500">{sub.customerEmail}</p>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {sub.planName}
+                          {sub.paymentMethod === "manual" && sub.planPrice
+                            ? ` · ${formatCad(sub.planPrice)}/mo`
+                            : ""}
+                        </p>
+                      </div>
+                      <Badge variant="secondary" className={statusBadgeClass[sub.status] || ""}>
+                        {sub.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {sub.paymentMethod === "manual" ? (
+                        <Badge
+                          variant="secondary"
+                          className={
+                            sub.paymentStatus === "Paid"
+                              ? "border-green-200 bg-green-50 text-green-800"
+                              : "border-amber-200 bg-amber-50 text-amber-800"
+                          }
+                        >
+                          Manual · {sub.paymentStatus}
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary" className="border-slate-200 bg-slate-100 text-slate-600">
+                          Stripe · Paid
+                        </Badge>
+                      )}
+                      {sub.paymentProofUrl && (
+                        <a
+                          href={sub.paymentProofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                        >
+                          <ImageIcon className="h-3 w-3" /> Proof
+                        </a>
+                      )}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="text-xs text-slate-500">
+                        {sub.startDate
+                          ? date(sub.startDate, { dateStyle: "medium" })
+                          : "—"}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {sub.paymentMethod === "manual" && sub.paymentStatus === "Pending" ? (
+                          <Button size="sm" variant="outline" onClick={() => markPaid(sub._id)}>
+                            Mark Paid
+                          </Button>
+                        ) : null}
+                        {sub.paymentMethod !== "manual" && sub.stripeSubscriptionId ? (
+                          <a
+                            href={`https://dashboard.stripe.com/subscriptions/${sub.stripeSubscriptionId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                          >
+                            Stripe <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : null}
+                        <Link href={`/pantry-club/${sub._id}`} className="text-sm text-blue-600 hover:underline">
+                          View
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-500 border-b">
@@ -247,7 +327,7 @@ export default function PantryClubPage() {
                           )}
                         </td>
                         <td className="py-3 pr-4 text-gray-600">
-                          {sub.startDate ? new Date(sub.startDate).toLocaleDateString("en-CA", { dateStyle: "medium" }) : "—"}
+                          {sub.startDate ? date(sub.startDate, { dateStyle: "medium" }) : "—"}
                         </td>
                         <td className="py-3 pr-4">
                           {sub.paymentMethod === "manual" ? (

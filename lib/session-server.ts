@@ -6,6 +6,7 @@ import { ALL_TENANTS } from "./platform/models";
 import { getTenantBySlug, publicTenantInfo } from "./platform/tenants";
 import { STORE_COOKIE } from "./tenant-context";
 import { forTenant } from "./tenant-db";
+import { DEFAULT_STORE_CONFIG, getStoreConfig, type StoreConfig } from "./store-config";
 
 export type CurrentSession = {
   username: string;
@@ -63,4 +64,21 @@ export async function requireSessionModels() {
   const scope = await getSessionModels();
   if (!scope) throw new Error("No signed-in store for this request");
   return scope;
+}
+
+/**
+ * The signed-in store's commerce configuration, for server components.
+ *
+ * Falls back to defaults rather than throwing so the dashboard shell still
+ * renders for a session with no resolvable store (a superadmin who has not
+ * picked one yet).
+ */
+export async function getSessionStoreConfig(): Promise<StoreConfig> {
+  const scope = await getSessionModels();
+  if (!scope) return DEFAULT_STORE_CONFIG;
+  try {
+    return await getStoreConfig(scope);
+  } catch {
+    return DEFAULT_STORE_CONFIG;
+  }
 }

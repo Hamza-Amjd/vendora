@@ -5,13 +5,25 @@
  * sendMail() substitutes them from the tenant it is given.
  */
 import { itemsSubtotal, resolveShippingAmount } from "@/lib/orderTotals";
+import { DEFAULT_REGION, formatMoney, formatStoreDate, type Region } from "@/lib/currency";
 
 const moneyBreakdown = (order: any) => ({
   subtotal: itemsSubtotal(order.products || []),
   shipping: resolveShippingAmount(order),
 });
 
-export const getOrderConfirmationTemplate = (order: any, customer: any) => {
+/**
+ * Amounts in email bodies follow the store's currency, not a hardcoded "$".
+ * Callers pass the region from `getStoreConfig()`; the default keeps templates
+ * usable from a script or a test without one.
+ */
+const formatterFor = (region: Region = DEFAULT_REGION) => ({
+  money: (n: number) => formatMoney(n, region),
+  date: (d: any) => formatStoreDate(d, region.locale),
+});
+
+export const getOrderConfirmationTemplate = (order: any, customer: any, region?: Region) => {
+  const { money, date } = formatterFor(region);
   const { subtotal, shipping } = moneyBreakdown(order);
   const itemsHtml = order.products
     .map(
@@ -26,7 +38,7 @@ export const getOrderConfirmationTemplate = (order: any, customer: any) => {
         ${item.color && item.color !== "N/A" ? `<div style="font-size: 12px; color: #666;">Color: ${item.color}</div>` : ""}
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
-      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">$ ${(item.price || 0).toFixed(2)}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">${money((item.price || 0))}</td>
     </tr>
   `
     )
@@ -47,7 +59,7 @@ export const getOrderConfirmationTemplate = (order: any, customer: any) => {
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Number</span><br/><strong>#${order._id.toString().slice(-6).toUpperCase()}</strong></td>
-              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Date</span><br/><strong>${new Date(order.createdAt).toLocaleDateString()}</strong></td>
+              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Date</span><br/><strong>${date(order.createdAt)}</strong></td>
             </tr>
           </table>
         </div>
@@ -66,29 +78,29 @@ export const getOrderConfirmationTemplate = (order: any, customer: any) => {
           <tfoot>
             <tr>
               <td colspan="3" style="padding: 10px 12px; text-align: right; color: #666; font-size: 14px;">Subtotal</td>
-              <td style="padding: 10px 12px; text-align: right; font-weight: bold;">$ ${subtotal.toFixed(2)}</td>
+              <td style="padding: 10px 12px; text-align: right; font-weight: bold;">${money(subtotal)}</td>
             </tr>
             ${shipping > 0 ? `
             <tr>
               <td colspan="3" style="padding: 5px 12px; text-align: right; color: #666; font-size: 14px;">Shipping</td>
-              <td style="padding: 5px 12px; text-align: right; font-weight: bold;">$ ${shipping.toFixed(2)}</td>
+              <td style="padding: 5px 12px; text-align: right; font-weight: bold;">${money(shipping)}</td>
             </tr>
             ` : ""}
             ${order.taxAmount > 0 ? `
             <tr>
               <td colspan="3" style="padding: 5px 12px; text-align: right; color: #666; font-size: 14px;">Tax</td>
-              <td style="padding: 5px 12px; text-align: right; font-weight: bold;">$ ${order.taxAmount.toFixed(2)}</td>
+              <td style="padding: 5px 12px; text-align: right; font-weight: bold;">${money(order.taxAmount)}</td>
             </tr>
             ` : ""}
             ${order.discountAmount > 0 ? `
             <tr>
               <td colspan="3" style="padding: 5px 12px; text-align: right; color: #2E7D32; font-size: 14px;">Discount</td>
-              <td style="padding: 5px 12px; text-align: right; font-weight: bold; color: #2E7D32;">- $ ${order.discountAmount.toFixed(2)}</td>
+              <td style="padding: 5px 12px; text-align: right; font-weight: bold; color: #2E7D32;">- ${money(order.discountAmount)}</td>
             </tr>
             ` : ""}
             <tr>
               <td colspan="3" style="padding: 15px 12px; text-align: right; font-weight: bold; font-size: 16px;">Total Paid</td>
-              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 20px;">$ ${order.totalAmount.toFixed(2)}</td>
+              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 20px;">${money(order.totalAmount)}</td>
             </tr>
           </tfoot>
         </table>
@@ -120,7 +132,8 @@ export const getOrderConfirmationTemplate = (order: any, customer: any) => {
   `;
 };
 
-export const getAdminOrderAlertTemplate = (order: any, customer: any) => {
+export const getAdminOrderAlertTemplate = (order: any, customer: any, region?: Region) => {
+  const { money } = formatterFor(region);
   return `
     <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #5D4037; padding: 20px; text-align: center;">
@@ -131,7 +144,7 @@ export const getAdminOrderAlertTemplate = (order: any, customer: any) => {
         <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <p style="margin: 5px 0;"><strong>Order ID:</strong> #${order._id.toString().toUpperCase()}</p>
           <p style="margin: 5px 0;"><strong>Customer:</strong> ${customer.name} (${customer.email})</p>
-          <p style="margin: 5px 0;"><strong>Total Amount:</strong> $ ${order.totalAmount.toFixed(2)}</p>
+          <p style="margin: 5px 0;"><strong>Total Amount:</strong> ${money(order.totalAmount)}</p>
         </div>
         <div style="text-align: center; margin-top: 30px;">
           <a href="{{ADMIN_URL}}/orders/${order._id}" style="background-color: #5D4037; color: white; padding: 12px 30px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">View Order in Dashboard</a>
@@ -141,7 +154,8 @@ export const getAdminOrderAlertTemplate = (order: any, customer: any) => {
   `;
 };
 
-export const getManualOrderPlacedTemplate = (order: any, instructions: string, orderLink?: string) => {
+export const getManualOrderPlacedTemplate = (order: any, instructions: string, orderLink?: string, region?: Region) => {
+  const { money } = formatterFor(region);
   const itemsHtml = (order.products || [])
     .map(
       (item: any) => `
@@ -151,7 +165,7 @@ export const getManualOrderPlacedTemplate = (order: any, instructions: string, o
         ${item.size && item.size !== "N/A" ? `<div style="font-size: 12px; color: #666;">Size: ${item.size}</div>` : ""}
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
-      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">$ ${(item.price || 0).toFixed(2)}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">${money((item.price || 0))}</td>
     </tr>
   `
     )
@@ -189,7 +203,7 @@ export const getManualOrderPlacedTemplate = (order: any, instructions: string, o
           <tfoot>
             <tr>
               <td colspan="2" style="padding: 15px 12px; text-align: right; font-weight: bold; font-size: 16px;">Amount Due</td>
-              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 20px;">$ ${(order.totalAmount || 0).toFixed(2)}</td>
+              <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 20px;">${money((order.totalAmount || 0))}</td>
             </tr>
           </tfoot>
         </table>
@@ -208,7 +222,8 @@ export const getManualOrderPlacedTemplate = (order: any, instructions: string, o
   `;
 };
 
-export const getManualSubscriptionPlacedTemplate = (subscription: any, instructions: string, statusLink?: string) => {
+export const getManualSubscriptionPlacedTemplate = (subscription: any, instructions: string, statusLink?: string, region?: Region) => {
+  const { money } = formatterFor(region);
   const instructionsHtml = instructions
     ? `<div style="background-color: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 16px; margin: 20px 0; white-space: pre-wrap; font-size: 14px; color: #78350F;">${instructions}</div>`
     : `<p style="font-size: 14px; color: #666;">We'll follow up shortly with payment details.</p>`;
@@ -228,7 +243,7 @@ export const getManualSubscriptionPlacedTemplate = (subscription: any, instructi
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Plan</span><br/><strong>${subscription.planName || "Pantry Club"}</strong></td>
-              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Amount Due</span><br/><strong style="color: #5D4037; font-size: 18px;">$ ${(subscription.planPrice || 0).toFixed(2)}</strong></td>
+              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Amount Due</span><br/><strong style="color: #5D4037; font-size: 18px;">${money((subscription.planPrice || 0))}</strong></td>
             </tr>
           </table>
         </div>
@@ -247,7 +262,8 @@ export const getManualSubscriptionPlacedTemplate = (subscription: any, instructi
   `;
 };
 
-export const getPaymentProofUploadedTemplate = (order: any) => {
+export const getPaymentProofUploadedTemplate = (order: any, region?: Region) => {
+  const { money } = formatterFor(region);
   return `
     <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #B45309; padding: 20px; text-align: center;">
@@ -258,7 +274,7 @@ export const getPaymentProofUploadedTemplate = (order: any) => {
         <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <p style="margin: 5px 0;"><strong>Order ID:</strong> #${order._id.toString().slice(-6).toUpperCase()}</p>
           <p style="margin: 5px 0;"><strong>Customer:</strong> ${order.customerEmail || "N/A"}</p>
-          <p style="margin: 5px 0;"><strong>Amount Due:</strong> $ ${(order.totalAmount || 0).toFixed(2)}</p>
+          <p style="margin: 5px 0;"><strong>Amount Due:</strong> ${money((order.totalAmount || 0))}</p>
         </div>
         <div style="text-align: center; margin: 20px 0;">
           <a href="${order.paymentProofUrl}" style="display: inline-block;">
@@ -273,7 +289,8 @@ export const getPaymentProofUploadedTemplate = (order: any) => {
   `;
 };
 
-export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?: any, reason?: string) => {
+export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?: any, reason?: string, region?: Region) => {
+  const { money } = formatterFor(region);
   const { subtotal, shipping } = moneyBreakdown(order);
   let statusMessage = "";
   let icon = "📦";
@@ -319,7 +336,7 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
         ${item.size && item.size !== "N/A" ? `<div style="font-size: 11px; color: #888;">Size: ${item.size}</div>` : ""}
       </td>
       <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center; font-size: 14px;">${item.quantity}</td>
-      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold; font-size: 14px;">$ ${(item.price || 0).toFixed(2)}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold; font-size: 14px;">${money((item.price || 0))}</td>
     </tr>
   `
     )
@@ -362,17 +379,17 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
             <tfoot>
               <tr>
                 <td colspan="3" style="padding: 10px 12px; text-align: right; color: #666; font-size: 14px;">Subtotal</td>
-                <td style="padding: 10px 12px; text-align: right; font-weight: bold;">$ ${subtotal.toFixed(2)}</td>
+                <td style="padding: 10px 12px; text-align: right; font-weight: bold;">${money(subtotal)}</td>
               </tr>
               ${shipping > 0 ? `
               <tr>
                 <td colspan="3" style="padding: 5px 12px; text-align: right; color: #666; font-size: 14px;">Shipping</td>
-                <td style="padding: 5px 12px; text-align: right; font-weight: bold;">$ ${shipping.toFixed(2)}</td>
+                <td style="padding: 5px 12px; text-align: right; font-weight: bold;">${money(shipping)}</td>
               </tr>
               ` : ""}
               <tr>
                 <td colspan="3" style="padding: 15px 12px; text-align: right; font-weight: bold;">Order Total</td>
-                <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 18px;">$ ${(order.totalAmount || 0).toFixed(2)}</td>
+                <td style="padding: 15px 12px; text-align: right; font-weight: bold; color: #5D4037; font-size: 18px;">${money((order.totalAmount || 0))}</td>
               </tr>
             </tfoot>
           </table>
@@ -400,15 +417,16 @@ export const getOrderUpdateTemplate = (order: any, status: string, trackingInfo?
     `;
 };
 
-export const getWholesaleConfirmationTemplate = (request: any) => {
+export const getWholesaleConfirmationTemplate = (request: any, region?: Region) => {
+  const { money } = formatterFor(region);
   const productsHtml = (request.products || [])
     .map(
       (p: any) => `
     <tr>
       <td style="padding: 12px; border-bottom: 1px solid #eee;">${p.productName || "Product"}</td>
       <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${p.quantity}</td>
-      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">$ ${(p.unitPrice || 0).toFixed(2)}</td>
-      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">$ ${(p.totalPrice || 0).toFixed(2)}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">${money((p.unitPrice || 0))}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">${money((p.totalPrice || 0))}</td>
     </tr>
   `
     )
@@ -430,7 +448,7 @@ export const getWholesaleConfirmationTemplate = (request: any) => {
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Request ID</span><br/><strong>#${requestIdShort}</strong></td>
-              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Total</span><br/><strong>$ ${(request.orderTotal || 0).toFixed(2)}</strong></td>
+              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Total</span><br/><strong>${money((request.orderTotal || 0))}</strong></td>
             </tr>
           </table>
           <p style="margin: 12px 0 0 0; font-size: 12px; color: #666;">Full ID for tracking: <span style="font-family: monospace; font-size: 11px; word-break: break-all;">${request._id ? request._id.toString() : "N/A"}</span></p>
@@ -486,8 +504,10 @@ export const getCouponSentTemplate = (customerName: string, code: string) => {
 export const getWholesaleStatusUpdateTemplate = (
   request: any,
   newStatus: string,
-  adminNotes?: string
+  adminNotes?: string,
+  region?: Region
 ) => {
+  const { money } = formatterFor(region);
   let statusMessage = "";
   let icon = "📦";
   let color = "#5D4037";
@@ -526,8 +546,8 @@ export const getWholesaleStatusUpdateTemplate = (
     <tr>
       <td style="padding: 10px 12px; border-bottom: 1px solid #eee;">${p.productName || "Product"}</td>
       <td style="padding: 10px 12px; border-bottom: 1px solid #eee; text-align: center;">${p.quantity}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #eee; text-align: right;">$ ${(p.unitPrice || 0).toFixed(2)}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">$ ${(p.totalPrice || 0).toFixed(2)}</td>
+      <td style="padding: 10px 12px; border-bottom: 1px solid #eee; text-align: right;">${money((p.unitPrice || 0))}</td>
+      <td style="padding: 10px 12px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">${money((p.totalPrice || 0))}</td>
     </tr>
   `
     )
@@ -560,7 +580,7 @@ export const getWholesaleStatusUpdateTemplate = (
           <table style="width: 100%;">
             <tr>
               <td><span style="color: #888; font-size: 12px; text-transform: uppercase;">Request ID</span><br/><strong>#${requestIdShort}</strong></td>
-              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Total</span><br/><strong>$ ${(request.orderTotal || 0).toFixed(2)}</strong></td>
+              <td style="text-align: right;"><span style="color: #888; font-size: 12px; text-transform: uppercase;">Order Total</span><br/><strong>${money((request.orderTotal || 0))}</strong></td>
             </tr>
           </table>
         </div>

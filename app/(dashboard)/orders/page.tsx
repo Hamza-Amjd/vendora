@@ -2,7 +2,8 @@
 
 import { OrderDataTable } from "@/components/orders/OrderDataTable";
 import Loader from "@/components/custom ui/Loader";
-import { columns } from "@/components/orders/OrderColumns";
+import { getColumns, renderOrderCard } from "@/components/orders/OrderColumns";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
@@ -29,6 +30,8 @@ const emptyPayment = {
 const Orders = () => {
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<any[]>([]);
+  const { region } = useMoney();
+  const columns = useMemo(() => getColumns(region), [region]);
 
   const stats = useMemo(() => {
     const fulfillment = { ...emptyFulfillment };
@@ -144,7 +147,13 @@ const Orders = () => {
       {loading ? (
         <Loader />
       ) : (
-        <OrderDataTable columns={columns} data={orders} searchKey="_id" onRefresh={getOrders} />
+        <OrderDataTable
+          columns={columns}
+          data={orders}
+          searchKey="_id"
+          onRefresh={getOrders}
+          renderCard={(order) => renderOrderCard(order, region)}
+        />
       )}
     </DashboardPageFrame>
   );

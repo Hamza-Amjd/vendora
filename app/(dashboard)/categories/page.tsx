@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import { columns } from "@/components/categories/CategoryColumns";
+import { columns, renderCategoryCard } from "@/components/categories/CategoryColumns";
 import { DataTable } from "@/components/custom ui/DataTable";
 import { Button } from "@/components/ui/button";
 import Loader from "@/components/custom ui/Loader";
@@ -44,7 +44,18 @@ const Categories = () => {
         </Button>
       }
     >
-      {loading ? <Loader /> : <DataTable columns={columns} data={categories} searchKey="name" />}
+      {loading ? (
+        <Loader />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={categories}
+          searchKey="name"
+          searchPlaceholder="Search categories..."
+          viewStorageKey="categories"
+          renderCard={renderCategoryCard}
+        />
+      )}
     </DashboardPageFrame>
   );
 };

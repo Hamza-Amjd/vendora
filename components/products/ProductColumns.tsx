@@ -1,21 +1,88 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import Delete from "../custom ui/Delete";
 import Link from "next/link";
-import { ProductType } from "@/lib/types";
+import { MoreHorizontal, Pencil } from "lucide-react";
 
-export const columns: ColumnDef<ProductType>[] = [
+import Delete from "../custom ui/Delete";
+import EntityThumbnail from "../custom ui/EntityThumbnail";
+import StockStepper from "../custom ui/StockStepper";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ProductType } from "@/lib/types";
+import { formatMoney, type Region } from "@/lib/currency";
+
+function ProductActions({ product }: { product: ProductType }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Product actions">
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href={`/products/${product._id}`}>
+            <Pencil className="mr-2 h-4 w-4" />
+            Edit
+          </Link>
+        </DropdownMenuItem>
+        <Delete item="product" id={product._id} compact />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function renderProductCard(product: ProductType, region: Region) {
+  return (
+    <div className="flex gap-3">
+      <EntityThumbnail src={product.media?.[0]} alt={product.title} />
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <Link
+              href={`/products/${product._id}`}
+              className="font-semibold text-slate-900 hover:text-green-700"
+            >
+              {product.title}
+            </Link>
+            <p className="text-xs text-slate-500">
+              {product.category || "Uncategorized"}
+              {product.isBundle ? " · Bundle" : ""}
+            </p>
+          </div>
+          <ProductActions product={product} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-slate-900">{formatMoney(product.price, region)}</p>
+          <StockStepper productId={product._id} stock={product.stock ?? 0} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function getColumns(region: Region): ColumnDef<ProductType>[] {
+  return [
   {
     accessorKey: "title",
-    header: "Title",
+    header: "Product",
+    meta: { sticky: true },
     cell: ({ row }) => (
-      <Link
-        href={`/products/${row.original._id}`}
-        className="hover:text-red-1"
-      >
-        {row.original.title}
-      </Link>
+      <div className="flex items-center gap-3">
+        <EntityThumbnail src={row.original.media?.[0]} alt={row.original.title} />
+        <Link
+          href={`/products/${row.original._id}`}
+          className="font-medium text-slate-900 hover:text-green-700"
+        >
+          {row.original.title}
+        </Link>
+      </div>
     ),
   },
   {
@@ -25,6 +92,7 @@ export const columns: ColumnDef<ProductType>[] = [
   {
     id: "sizes",
     header: "Sizes",
+    meta: { hideOnMobile: true },
     cell: ({ row }) =>
       row.original.sizes?.length
         ? row.original.sizes.map((s) => s.name).join(", ")
@@ -33,24 +101,37 @@ export const columns: ColumnDef<ProductType>[] = [
   {
     accessorKey: "isBundle",
     header: "Type",
+    meta: { hideOnMobile: true },
     cell: ({ row }) => (row.original.isBundle ? "Bundle" : "Standard"),
   },
   {
     accessorKey: "collections",
     header: "Collections",
-    cell: ({ row }) => row.original.collections.map((collection: any) => collection.title).join(", "),
+    meta: { hideOnMobile: true },
+    cell: ({ row }) =>
+      row.original.collections.map((collection) => collection.title).join(", ") || "—",
   },
   {
     accessorKey: "price",
-    header: "Price ($)",
+    header: "Price",
+    cell: ({ row }) => formatMoney(row.original.price, region),
   },
   {
     accessorKey: "discount",
-    header: "Discount (%)",
+    header: "Discount",
+    meta: { hideOnMobile: true },
     cell: ({ row }) => `${row.original.discount}%`,
   },
   {
-    id: "actions",
-    cell: ({ row }) => <Delete item="product" id={row.original._id} />,
+    id: "stock",
+    header: "Stock",
+    cell: ({ row }) => (
+      <StockStepper productId={row.original._id} stock={row.original.stock ?? 0} />
+    ),
   },
-];
+  {
+    id: "actions",
+    cell: ({ row }) => <ProductActions product={row.original} />,
+  },
+  ];
+}

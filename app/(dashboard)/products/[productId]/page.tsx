@@ -3,6 +3,7 @@
 import Loader from "@/components/custom ui/Loader";
 import DetailPageShell from "@/components/layout/DetailPageShell";
 import ProductForm from "@/components/products/ProductForm";
+import Delete from "@/components/custom ui/Delete";
 import React, { useEffect, useState, useCallback, use } from "react";
 import { ProductType } from "@/lib/types";
 
@@ -35,6 +36,11 @@ const ProductDetails = (props: { params: Promise<{ productId: string }> }) => {
       title={title}
       subtitle={!loading ? "Edit product details, media, and pricing." : undefined}
       backHref="/products"
+      actions={
+        !loading && productDetails ? (
+          <Delete item="product" id={productDetails._id} />
+        ) : undefined
+      }
     >
       {loading ? <Loader /> : <ProductForm initialData={productDetails} />}
     </DetailPageShell>

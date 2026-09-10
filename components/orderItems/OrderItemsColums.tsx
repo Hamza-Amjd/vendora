@@ -5,11 +5,10 @@ import Link from "next/link";
 import { OrderItemType } from "@/lib/types";
 import Image from "next/image";
 import { lineItemUnitPrice } from "@/lib/orderTotals";
+import { formatMoney, type Region } from "@/lib/currency";
 
-const formatCad = (n: number) =>
-  new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
-
-export const columns: ColumnDef<OrderItemType>[] = [
+export function getColumns(region: Region): ColumnDef<OrderItemType>[] {
+  return [
   {
     accessorKey: "product",
     header: "Product",
@@ -71,13 +70,14 @@ export const columns: ColumnDef<OrderItemType>[] = [
   {
     header: "Price",
     cell: ({ row }) => {
-      return <p>{formatCad(lineItemUnitPrice(row.original))}</p>
+      return <p>{formatMoney(lineItemUnitPrice(row.original), region)}</p>
     }
   },
   {
     header: "Total",
     cell: ({ row }) => {
-      return <p>{formatCad(lineItemUnitPrice(row.original) * row.original.quantity)}</p>
+      return <p>{formatMoney(lineItemUnitPrice(row.original) * row.original.quantity, region)}</p>
     }
   }
-];
+  ];
+}

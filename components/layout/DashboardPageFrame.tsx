@@ -34,12 +34,12 @@ const DashboardPageFrame = ({
 
   return (
     <section className="m-1 flex min-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-xl">
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
         <div className="space-y-1">
           <h1 className="text-xl font-semibold text-slate-900 md:text-2xl">{title}</h1>
           {description ? <p className="text-sm text-slate-500">{description}</p> : null}
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="w-full shrink-0 sm:w-auto [&>button]:w-full sm:[&>button]:w-auto [&>a]:w-full sm:[&>a]:w-auto">{action}</div> : null}
       </div>
 
       {showSearch || toolbar ? (

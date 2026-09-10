@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import { getStripe } from "@/lib/stripe";
 import { requireTenantContext } from "@/lib/tenant-context";
+import { formatMoney, fromMinorUnits } from "@/lib/currency";
+import { getStoreConfig } from "@/lib/store-config";
 
 export const runtime = "nodejs";
 
@@ -14,6 +16,7 @@ export const GET = async (req: NextRequest) => {
     const { ctx, error } = await requireTenantContext(req);
     if (error) return error;
     const stripe = getStripe(ctx.tenant);
+    const { region } = await getStoreConfig(ctx);
 
     const promotionCodes = await stripe.promotionCodes.list({
       active: true,
@@ -28,9 +31,10 @@ export const GET = async (req: NextRequest) => {
         if (coupon.percent_off) {
           description = `${pc.code} (${coupon.percent_off}% off)`;
         } else if (coupon.amount_off) {
-          const amount = (coupon.amount_off / 100).toFixed(2);
-          const currency = (coupon.currency || "cad").toUpperCase();
-          description = `${pc.code} (${currency} ${amount} off)`;
+          // The coupon carries its own currency; fall back to the store's.
+          const currency = coupon.currency?.toUpperCase() || region.currency;
+          const amount = fromMinorUnits(coupon.amount_off, currency);
+          description = `${pc.code} (${formatMoney(amount, { ...region, currency })} off)`;
         } else if (coupon.name) {
           description = `${pc.code} – ${coupon.name}`;
         }

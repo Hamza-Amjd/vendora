@@ -1,4 +1,5 @@
 import { itemsSubtotal, roundMoney } from "@/lib/orderTotals";
+import { getStoreConfig } from "@/lib/store-config";
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
@@ -76,12 +77,13 @@ export const POST = async (req: NextRequest) => {
                 : undefined;
 
             const { getManualOrderPlacedTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
+            const { region } = await getStoreConfig(ctx);
             const { sendMail } = await import("@/lib/mailer");
 
             if (customerInfo.email) {
                 await sendMail(ctx.tenant, customerInfo.email,
                     `Order Received #${newOrder._id.toString().slice(-6).toUpperCase()} — Payment Instructions`,
-                    getManualOrderPlacedTemplate(newOrder, settings?.manualPaymentInstructions || "", orderLink)
+                    getManualOrderPlacedTemplate(newOrder, settings?.manualPaymentInstructions || "", orderLink, region)
                 );
             }
 
@@ -89,7 +91,7 @@ export const POST = async (req: NextRequest) => {
             if (adminEmail) {
                 await sendMail(ctx.tenant, adminEmail,
                     `New manual order #${newOrder._id.toString().slice(-6).toUpperCase()} — awaiting payment`,
-                    getAdminOrderAlertTemplate(newOrder, customerInfo)
+                    getAdminOrderAlertTemplate(newOrder, customerInfo, region)
                 );
             }
         } catch (emailErr) {

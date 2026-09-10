@@ -2,12 +2,38 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import { CustomerType } from "@/lib/types";
 
-export const columns: ColumnDef<CustomerType>[] = [
+import EntityThumbnail from "../custom ui/EntityThumbnail";
+import { CustomerType } from "@/lib/types";
+import { formatMoney, type Region } from "@/lib/currency";
+
+export function renderCustomerCard(customer: CustomerType, region: Region) {
+  return (
+    <Link href={`/customers/${customer._id}`} className="flex items-center gap-3">
+      <EntityThumbnail alt={customer.name} fallback={customer.name} />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-slate-900">{customer.name}</p>
+        <p className="truncate text-xs text-slate-500">{customer.email}</p>
+        <p className="mt-1 text-xs text-slate-500">
+          {customer.totalOrders} orders · {formatMoney(customer.totalSpent || 0, region)}
+        </p>
+      </div>
+      <span className="text-sm font-medium text-green-700">View</span>
+    </Link>
+  );
+}
+
+export function getColumns(region: Region): ColumnDef<CustomerType>[] {
+  return [
   {
     accessorKey: "name",
     header: "Name",
+    cell: ({ row }) => (
+      <div className="flex items-center gap-3">
+        <EntityThumbnail alt={row.original.name} fallback={row.original.name} />
+        <span className="font-medium">{row.original.name}</span>
+      </div>
+    ),
   },
   {
     accessorKey: "email",
@@ -16,6 +42,7 @@ export const columns: ColumnDef<CustomerType>[] = [
   {
     accessorKey: "phone",
     header: "Phone",
+    meta: { hideOnMobile: true },
   },
   {
     accessorKey: "totalOrders",
@@ -23,12 +50,13 @@ export const columns: ColumnDef<CustomerType>[] = [
   },
   {
     accessorKey: "totalSpent",
-    header: "Total Spent ($)",
-    cell: ({ row }) => `$${(row.original.totalSpent || 0).toFixed(2)}`,
+    header: "Total Spent",
+    cell: ({ row }) => formatMoney(row.original.totalSpent || 0, region),
   },
   {
     accessorKey: "address",
     header: "Full Address",
+    meta: { hideOnMobile: true },
     cell: ({ row }) => {
       const addr = row.original.address;
       if (!addr) return "N/A";
@@ -41,10 +69,11 @@ export const columns: ColumnDef<CustomerType>[] = [
     cell: ({ row }) => (
       <Link
         href={`/customers/${row.original._id}`}
-        className="text-primary hover:underline font-medium"
+        className="font-medium text-green-700 hover:underline"
       >
         View
       </Link>
     ),
   },
-];
+  ];
+}

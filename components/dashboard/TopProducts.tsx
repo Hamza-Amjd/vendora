@@ -3,52 +3,64 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { TopProductItem } from "@/lib/actions/dashboard";
-
-const formatCad = (n: number) =>
-  new Intl.NumberFormat("en-CA", {
-    style: "currency",
-    currency: "CAD",
-    minimumFractionDigits: 2,
-  }).format(n);
+import DashboardEmpty from "./DashboardEmpty";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 
 interface TopProductsProps {
   products: TopProductItem[];
 }
 
 export default function TopProducts({ products }: TopProductsProps) {
+  const { money: formatCad } = useMoney();
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Top products</CardTitle>
+    <Card className="rounded-xl border-slate-200 shadow-sm">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-5 sm:pb-2">
+        <CardTitle className="text-base font-semibold text-slate-900">Top products</CardTitle>
+        <Link href="/products" className="text-sm font-medium text-green-700 hover:underline">
+          View products
+        </Link>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
         {products.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No sales in this period.
-          </p>
+          <DashboardEmpty
+            message="No sales in this period."
+            action={
+              <Link href="/products" className="text-sm font-medium text-green-700 hover:underline">
+                View products
+              </Link>
+            }
+          />
         ) : (
-          <div className="space-y-3">
-            {products.map((p, i) => (
-              <div
-                key={`${p.title}-${i}`}
-                className="flex items-center justify-between gap-2"
-              >
-                {p.productId ? (
-                  <Link
-                    href={`/products/${p.productId}`}
-                    className="truncate text-sm font-medium hover:underline"
-                  >
-                    {p.title}
-                  </Link>
-                ) : (
-                  <span className="truncate text-sm font-medium">{p.title}</span>
-                )}
-                <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-                  <span>{p.quantitySold} sold</span>
-                  <span>{formatCad(p.revenue)}</span>
+          <div className="space-y-2">
+            {products.map((p, i) => {
+              const title = (
+                <span className="min-w-0 truncate text-sm font-medium text-slate-900">
+                  {p.title}
+                </span>
+              );
+              return (
+                <div
+                  key={`${p.title}-${i}`}
+                  className="flex flex-col gap-1 rounded-lg px-1 py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="w-5 shrink-0 text-xs font-medium text-slate-400">{i + 1}</span>
+                    {p.productId ? (
+                      <Link href={`/products/${p.productId}`} className="min-w-0 truncate hover:underline">
+                        {title}
+                      </Link>
+                    ) : (
+                      title
+                    )}
+                  </div>
+                  <div className="flex gap-2 pl-7 text-xs text-slate-500 sm:pl-0 sm:text-sm">
+                    <span>{p.quantitySold} sold</span>
+                    <span>{formatCad(p.revenue)}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </CardContent>

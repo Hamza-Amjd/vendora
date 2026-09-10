@@ -58,6 +58,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import type { WholesaleRequest } from "@/components/wholesale/WholesaleColumns";
+import { useMoney } from "@/components/providers/StoreConfigProvider";
 
 export default function WholesaleRequestDetailPage() {
   const params = useParams();
@@ -73,10 +74,8 @@ export default function WholesaleRequestDetailPage() {
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
 
-  const formatCad = (n: number) =>
-    new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2 }).format(n);
-  const formatDateEnCA = (d: string) =>
-    new Date(d).toLocaleDateString("en-CA", { dateStyle: "medium" });
+  const { money: formatCad, date } = useMoney();
+  const formatDateEnCA = (d: string) => date(d, { dateStyle: "medium" });
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text).then(
@@ -200,7 +199,7 @@ export default function WholesaleRequestDetailPage() {
 
   if (loading) {
     return (
-      <div className="px-8 py-10">
+      <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="flex items-center justify-center h-64">
           <div className="text-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
@@ -213,7 +212,7 @@ export default function WholesaleRequestDetailPage() {
 
   if (!request) {
     return (
-      <div className="px-8 py-10">
+      <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Request Not Found</h1>
           <Button onClick={() => router.push("/wholesale")}>
@@ -226,22 +225,22 @@ export default function WholesaleRequestDetailPage() {
   }
 
   return (
-    <div className="px-8 py-10">
+    <div className="px-4 py-6 sm:px-8 sm:py-10">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" onClick={() => router.push("/wholesale")} className="no-print">
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex items-start gap-4">
+          <Button variant="outline" onClick={() => router.push("/wholesale")} className="no-print shrink-0">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900">
               Wholesale Request #{request._id.slice(-6).toUpperCase()}
             </h1>
             <p className="text-gray-600 text-sm">Full ID: {request._id}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {getStatusBadge(request.status)}
           <span className="text-sm text-gray-500">
             Submitted {formatDateEnCA(request.submittedAt)}

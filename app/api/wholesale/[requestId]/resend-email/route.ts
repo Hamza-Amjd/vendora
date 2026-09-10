@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
+import { getStoreConfig } from "@/lib/store-config";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getWholesaleConfirmationTemplate, getWholesaleStatusUpdateTemplate } from "@/lib/email-templates";
 import { sendMail } from "@/lib/mailer";
@@ -37,14 +38,17 @@ export async function POST(req: NextRequest, props: { params: Promise<{ requestI
 
     if (type === "confirmation") {
       const subject = `We received your wholesale request – #${request._id.toString().slice(-6).toUpperCase()}`;
-      const html = getWholesaleConfirmationTemplate(request);
+      const { region } = await getStoreConfig(ctx);
+      const html = getWholesaleConfirmationTemplate(request, region);
       await sendMail(ctx.tenant, request.email, subject, html);
     } else {
       const subject = `Wholesale request ${request.status} – #${request._id.toString().slice(-6).toUpperCase()}`;
+      const { region } = await getStoreConfig(ctx);
       const html = getWholesaleStatusUpdateTemplate(
         request,
         request.status,
-        request.adminNotes
+        request.adminNotes,
+        region
       );
       await sendMail(ctx.tenant, request.email, subject, html);
     }

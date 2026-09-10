@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
+import { getStoreConfig } from "@/lib/store-config";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { sendMail } from "@/lib/mailer";
+import { getTenantSecrets } from "@/lib/platform/tenants";
 import { getWholesaleConfirmationTemplate } from "@/lib/email-templates";
 
 export async function POST(req: NextRequest) {
@@ -11,12 +13,24 @@ export async function POST(req: NextRequest) {
     const { WholesaleRequest } = ctx.models;
     
     const body = await req.json();
-    
+
+    const config = await getStoreConfig(ctx);
+    const minQuantity = config.wholesale.minQuantity;
+    const products = Array.isArray(body.products) ? body.products : [];
+    const belowMinimum = products.find((p: any) => Number(p?.quantity) < minQuantity);
+    if (belowMinimum) {
+      return withCors(req, NextResponse.json(
+        { message: `Minimum order quantity is ${minQuantity} per product.` },
+        { status: 400 }
+      ));
+    }
+
     // Create new wholesale request
     const wholesaleRequest = await WholesaleRequest.create(body);
 
-    // Prepare email contents
-    const adminEmail = "flythrow850@gmail.com";
+    // Prepare email contents. The admin address is this store's own SMTP user -
+    // it used to be one hardcoded mailbox, which received every tenant's leads.
+    const adminEmail = getTenantSecrets(ctx.tenant).smtpUser;
     const subjectAdmin = `New wholesale request from ${body.contactName || body.email}`;
     const htmlAdmin = `
       <h2>New Wholesale Request</h2>
@@ -30,14 +44,16 @@ export async function POST(req: NextRequest) {
     `;
 
     // Send admin notification (fire-and-forget but log errors)
-    sendMail(ctx.tenant, adminEmail, subjectAdmin, htmlAdmin).catch((err) => {
-      console.error("Failed to send admin email:", err);
-    });
+    if (adminEmail) {
+      sendMail(ctx.tenant, adminEmail, subjectAdmin, htmlAdmin).catch((err) => {
+        console.error("Failed to send admin email:", err);
+      });
+    }
 
     // Send confirmation to user (branded template)
     if (body.email) {
       const subjectUser = `We received your wholesale request – #${wholesaleRequest._id.toString().slice(-6).toUpperCase()}`;
-      const htmlUser = getWholesaleConfirmationTemplate(wholesaleRequest);
+      const htmlUser = getWholesaleConfirmationTemplate(wholesaleRequest, (await getStoreConfig(ctx)).region);
       sendMail(ctx.tenant, body.email, subjectUser, htmlUser).catch((err) => {
         console.error("Failed to send confirmation email to user:", err);
       });

@@ -97,9 +97,11 @@ export type TenantSecrets = {
  * of quietly charging a live card or mailing from the real SMTP account.
  */
 export function getTenantSecrets(tenant: TenantDoc): TenantSecrets {
-  const devSecrets = tenant.dev?.secrets as Record<string, unknown> | undefined;
-  const hasDevSecret = devSecrets && Object.values(devSecrets).some((v) => typeof v === "string" && v.length > 0);
-  const source = (isDevelopment() ? (hasDevSecret ? devSecrets : tenant.secrets) : tenant.secrets) || {};
+  // In development the dev profile is the only source, even when it is empty:
+  // falling back would hand a live Stripe key to a dev run. An unconfigured dev
+  // store therefore fails loudly (StripeNotConfiguredError) instead of quietly
+  // charging a real card or mailing from the production SMTP account.
+  const source = (isDevelopment() ? tenant.dev?.secrets : tenant.secrets) || {};
   const s = source as Record<string, unknown>;
   return {
     stripeSecretKey: maybeDecrypt(s.stripeSecretKey),
