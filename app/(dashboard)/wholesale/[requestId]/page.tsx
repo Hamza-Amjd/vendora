@@ -202,8 +202,8 @@ export default function WholesaleRequestDetailPage() {
       <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="flex items-center justify-center h-64">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
-            <p className="mt-2 text-gray-600">Loading request details...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground mx-auto"></div>
+            <p className="mt-2 text-muted-foreground">Loading request details...</p>
           </div>
         </div>
       </div>
@@ -214,7 +214,7 @@ export default function WholesaleRequestDetailPage() {
     return (
       <div className="px-4 py-6 sm:px-8 sm:py-10">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Request Not Found</h1>
+          <h1 className="text-2xl font-bold text-foreground mb-4">Request Not Found</h1>
           <Button onClick={() => router.push("/wholesale")}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Requests
@@ -234,15 +234,15 @@ export default function WholesaleRequestDetailPage() {
             Back
           </Button>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-foreground">
               Wholesale Request #{request._id.slice(-6).toUpperCase()}
             </h1>
-            <p className="text-gray-600 text-sm">Full ID: {request._id}</p>
+            <p className="text-muted-foreground text-sm">Full ID: {request._id}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {getStatusBadge(request.status)}
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             Submitted {formatDateEnCA(request.submittedAt)}
           </span>
           <Button variant="outline" onClick={() => window.print()} className="no-print flex gap-2">
@@ -252,7 +252,7 @@ export default function WholesaleRequestDetailPage() {
           <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
             <Button
               variant="outline"
-              className="no-print text-red-600 hover:text-red-700 hover:bg-red-50 flex gap-2"
+              className="no-print text-destructive hover:text-destructive hover:bg-destructive/10 flex gap-2"
               onClick={() => setDeleteDialogOpen(true)}
             >
               <Trash2 className="h-4 w-4" />
@@ -294,11 +294,11 @@ export default function WholesaleRequestDetailPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Contact Name</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Contact Name</Label>
                   <p className="text-sm">{request.contactName}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Email</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Email</Label>
                   <p className="text-sm flex items-center gap-2">
                     <Mail className="h-4 w-4" />
                     {request.email}
@@ -314,7 +314,7 @@ export default function WholesaleRequestDetailPage() {
                   </p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Phone</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Phone</Label>
                   <p className="text-sm flex items-center gap-2">
                     <Phone className="h-4 w-4" />
                     {request.phone}
@@ -330,7 +330,7 @@ export default function WholesaleRequestDetailPage() {
                   </p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Payment Method</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Payment Method</Label>
                   <p className="text-sm flex items-center gap-2">
                     <CreditCard className="h-4 w-4" />
                     {paymentMethodLabel(request.paymentMethod)}
@@ -339,7 +339,7 @@ export default function WholesaleRequestDetailPage() {
               </div>
               <Separator />
               <div>
-                <Label className="text-sm font-medium text-gray-500">Address</Label>
+                <Label className="text-sm font-medium text-muted-foreground">Address</Label>
                 <p className="text-sm flex items-start gap-2 mt-1">
                   <MapPin className="h-4 w-4 mt-0.5" />
                   <span>
@@ -371,7 +371,7 @@ export default function WholesaleRequestDetailPage() {
                   return (
                     <div key={index} className="flex items-center gap-4 p-4 border rounded-lg">
                       {productImage && (
-                        <div className="relative h-14 w-14 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                        <div className="relative h-14 w-14 rounded-md overflow-hidden bg-muted flex-shrink-0">
                           <Image
                             src={productImage}
                             alt={product.productName}
@@ -386,14 +386,14 @@ export default function WholesaleRequestDetailPage() {
                         {productId ? (
                           <Link
                             href={`/products/${productId}`}
-                            className="font-medium text-blue-600 hover:underline"
+                            className="font-medium text-primary hover:underline"
                           >
                             {product.productName}
                           </Link>
                         ) : (
                           <h4 className="font-medium">{product.productName}</h4>
                         )}
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-muted-foreground">
                           Quantity: {product.quantity} × {formatCad(product.unitPrice)}
                         </p>
                       </div>
@@ -423,7 +423,7 @@ export default function WholesaleRequestDetailPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Preferred Delivery Date</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Preferred Delivery Date</Label>
                   <p className="text-sm flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
                     {formatDateEnCA(request.preferredDeliveryDate)}
@@ -432,7 +432,7 @@ export default function WholesaleRequestDetailPage() {
               </div>
               {request.deliveryNotes && (
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Delivery Notes</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Delivery Notes</Label>
                   <p className="text-sm mt-1">{request.deliveryNotes}</p>
                 </div>
               )}
@@ -470,19 +470,19 @@ export default function WholesaleRequestDetailPage() {
                     .map((entry, i) => (
                       <div key={i} className="flex gap-3">
                         <div className="flex flex-col items-center">
-                          <div className="rounded-full h-3 w-3 bg-gray-400" />
+                          <div className="rounded-full h-3 w-3 bg-muted-foreground" />
                           {i < request.statusHistory!.length - 1 && (
-                            <div className="w-px flex-1 min-h-[20px] bg-gray-200 my-0.5" />
+                            <div className="w-px flex-1 min-h-[20px] bg-border my-0.5" />
                           )}
                         </div>
                         <div className="pb-4">
                           <p className="font-medium capitalize">{entry.status}</p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-muted-foreground">
                             {formatDateEnCA(entry.at)}
                             {entry.by && ` · ${entry.by}`}
                           </p>
                           {entry.note && (
-                            <p className="text-sm text-gray-600 mt-1">{entry.note}</p>
+                            <p className="text-sm text-muted-foreground mt-1">{entry.note}</p>
                           )}
                         </div>
                       </div>
@@ -510,7 +510,7 @@ export default function WholesaleRequestDetailPage() {
                   <SelectTrigger className="mt-1">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-white">
+                  <SelectContent>
                     <SelectItem value="pending">Pending</SelectItem>
                     <SelectItem value="reviewed">Reviewed</SelectItem>
                     <SelectItem value="approved">Approved</SelectItem>
@@ -518,7 +518,7 @@ export default function WholesaleRequestDetailPage() {
                     <SelectItem value="completed">Completed</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Changing status will email the customer when set to Reviewed, Approved, Rejected, or Completed.
                 </p>
               </div>
@@ -570,7 +570,7 @@ export default function WholesaleRequestDetailPage() {
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
                 disabled={updating || status === "rejected"}
                 onClick={() => setRejectDialogOpen(true)}
               >
@@ -655,22 +655,22 @@ export default function WholesaleRequestDetailPage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-500">Submitted:</span>
+                <span className="text-muted-foreground">Submitted:</span>
                 <span>{formatDateEnCA(request.submittedAt)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Source:</span>
+                <span className="text-muted-foreground">Source:</span>
                 <span>{request.source}</span>
               </div>
               {request.reviewedAt && (
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Reviewed:</span>
+                  <span className="text-muted-foreground">Reviewed:</span>
                   <span>{formatDateEnCA(request.reviewedAt)}</span>
                 </div>
               )}
               {request.reviewedBy && (
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Reviewed by:</span>
+                  <span className="text-muted-foreground">Reviewed by:</span>
                   <span>{request.reviewedBy}</span>
                 </div>
               )}

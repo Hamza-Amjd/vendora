@@ -15,10 +15,22 @@ export const GET = async (req: NextRequest) => {
     const { ctx, error } = await requireTenantContext(req);
     if (error) return error;
     const { Customer, Order } = ctx.models;
-    const orders = await Order.find().sort({ createdAt: "desc" })
+    const orders = await Order.find().sort({ createdAt: "desc" }).lean();
 
-    const orderDetails = await Promise.all(orders.map(async (order) => {
-      const customer = await Customer.findOne({ email: order.customerEmail })
+    // One batch lookup instead of one Customer.findOne() per order - this
+    // endpoint used to issue N+1 queries (N orders => N+1 round trips).
+    const emails = Array.from(
+      new Set(orders.map((o: any) => o.customerEmail).filter(Boolean))
+    );
+    const customers = emails.length
+      ? await Customer.find({ email: { $in: emails } })
+          .select("email name")
+          .lean()
+      : [];
+    const customerByEmail = new Map(customers.map((c: any) => [c.email, c]));
+
+    const orderDetails = orders.map((order: any) => {
+      const customer = customerByEmail.get(order.customerEmail);
       return {
         _id: order._id,
         customer: customer ? customer.name : "Unknown",
@@ -31,8 +43,8 @@ export const GET = async (req: NextRequest) => {
         fulfillmentStatus: order.status,
         createdAt: format(order.createdAt, "MMM do, yyyy, HH:mm"),
         originalCreatedAt: order.createdAt,
-      }
-    }))
+      };
+    });
 
     return NextResponse.json(orderDetails, { status: 200 });
   } catch (err) {

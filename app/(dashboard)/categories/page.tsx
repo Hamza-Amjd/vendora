@@ -71,7 +71,7 @@ const Categories = () => {
                 <select
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value as "all" | ProductKind)}
-                  className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm"
+                  className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
                 >
                   <option value="all">All</option>
                   {PRODUCT_KINDS.map((kind) => (

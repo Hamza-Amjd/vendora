@@ -17,6 +17,10 @@ interface DataTableProps<TData, TValue> {
   toolbar?: ReactNode;
   emptyMessage?: string;
   hideViewToggle?: boolean;
+  /** Row checkboxes + a bulk-action bar. Off by default. */
+  enableRowSelection?: boolean;
+  getRowId?: (row: TData) => string;
+  bulkActions?: (selected: TData[], clearSelection: () => void) => ReactNode;
 }
 
 export function DataTable<TData, TValue>({
@@ -30,6 +34,9 @@ export function DataTable<TData, TValue>({
   toolbar,
   emptyMessage,
   hideViewToggle,
+  enableRowSelection,
+  getRowId,
+  bulkActions,
 }: DataTableProps<TData, TValue>) {
   return (
     <EntityList
@@ -43,6 +50,9 @@ export function DataTable<TData, TValue>({
       toolbar={toolbar}
       emptyMessage={emptyMessage}
       hideViewToggle={hideViewToggle}
+      enableRowSelection={enableRowSelection}
+      getRowId={getRowId}
+      bulkActions={bulkActions}
     />
   );
 }

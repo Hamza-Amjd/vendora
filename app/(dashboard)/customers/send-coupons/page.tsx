@@ -288,7 +288,7 @@ export default function SendCouponsPage() {
                 <SelectTrigger className="w-[200px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent>
                   <SelectItem value="withOrders">With orders</SelectItem>
                   <SelectItem value="topN">Top N by total spent</SelectItem>
                   <SelectItem value="minSpent">Spent at least (CAD)</SelectItem>
@@ -387,7 +387,7 @@ export default function SendCouponsPage() {
               <SelectTrigger>
                 <SelectValue placeholder="Select a coupon" />
               </SelectTrigger>
-              <SelectContent className="bg-white">
+              <SelectContent>
                 {savedCoupons.length > 0 && (
                   <>
                     <SelectItem value="__saved_header" disabled>
@@ -502,7 +502,7 @@ export default function SendCouponsPage() {
       </Card>
 
       <Dialog open={couponFormOpen} onOpenChange={setCouponFormOpen}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editingCouponId ? "Edit coupon" : "Add coupon"}</DialogTitle>
           </DialogHeader>
@@ -556,7 +556,7 @@ export default function SendCouponsPage() {
       </Dialog>
 
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <AlertDialogContent className="bg-white">
+        <AlertDialogContent>
           <AlertDialogTitle>Send coupon emails?</AlertDialogTitle>
           <AlertDialogDescription>
             This will email the selected coupon code to {selectedIds.size} customer{selectedIds.size !== 1 ? "s" : ""}.

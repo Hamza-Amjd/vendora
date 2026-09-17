@@ -35,7 +35,7 @@ interface SubscriptionDetailsClientProps {
 
 const statusBadgeClass: Record<string, string> = {
     active: "border-green-200 bg-green-50 text-green-800",
-    canceled: "border-slate-200 bg-slate-100 text-slate-600",
+    canceled: "border-border bg-muted text-muted-foreground",
     past_due: "border-amber-200 bg-amber-50 text-amber-800",
 };
 
@@ -81,8 +81,8 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
         ? date(subscription.startDate, { dateStyle: "medium", timeStyle: "short" })
         : ""
 
-    const sectionClass = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-    const sectionTitle = "text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2"
+    const sectionClass = "rounded-xl border border-border bg-card p-5 shadow-sm"
+    const sectionTitle = "text-lg font-semibold text-foreground mb-4 flex items-center gap-2"
 
     const address = subscription.shippingAddress
     const formattedLine2 = address?.line2 && !/^(unit|apt|apartment|suite|ste|#)/i.test(address.line2.trim())
@@ -104,7 +104,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                     <Badge variant="secondary" className={statusBadgeClass[status] || ""}>
                         {status}
                     </Badge>
-                    <Badge variant="secondary" className="border-slate-200 bg-slate-100 text-slate-600">
+                    <Badge variant="secondary" className="border-border bg-muted text-muted-foreground">
                         {isManual ? "Manual" : "Stripe"}
                     </Badge>
                 </span>
@@ -113,7 +113,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
             backHref="/pantry-club"
             actions={
                 isManual ? (
-                    <Button onClick={handleSave} disabled={loading} className="bg-slate-900 text-white hover:bg-slate-800">
+                    <Button onClick={handleSave} disabled={loading}>
                         <Save className="h-4 w-4" />
                         {loading ? "Saving..." : "Save changes"}
                     </Button>
@@ -123,15 +123,15 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <div className="flex flex-col gap-6 lg:col-span-2">
                     <div className={sectionClass}>
-                        <h2 className={sectionTitle}><Package className="h-4 w-4 text-slate-400" />Plan</h2>
-                        <div className="space-y-3 text-sm text-slate-700">
+                        <h2 className={sectionTitle}><Package className="h-4 w-4 text-muted-foreground" />Plan</h2>
+                        <div className="space-y-3 text-sm text-foreground">
                             <div className="flex justify-between">
                                 <span>Plan</span>
-                                <span className="font-medium text-slate-900">{subscription.planName || "Pantry Club"}</span>
+                                <span className="font-medium text-foreground">{subscription.planName || "Pantry Club"}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span>Billing</span>
-                                <span className="font-medium text-slate-900">{isManual ? "Manual (e-transfer/bank)" : "Stripe (automatic)"}</span>
+                                <span className="font-medium text-foreground">{isManual ? "Manual (e-transfer/bank)" : "Stripe (automatic)"}</span>
                             </div>
                             <Separator />
                             <div className="flex justify-between font-bold text-lg">
@@ -142,9 +142,9 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                     </div>
 
                     <div className={sectionClass}>
-                        <h2 className={sectionTitle}><CreditCard className="h-4 w-4 text-slate-400" />Payment details</h2>
+                        <h2 className={sectionTitle}><CreditCard className="h-4 w-4 text-muted-foreground" />Payment details</h2>
                         {isManual ? (
-                            <div className="space-y-4 text-sm text-slate-700">
+                            <div className="space-y-4 text-sm text-foreground">
                                 <div className="flex justify-between">
                                     <span>Payment status</span>
                                     <Badge
@@ -157,7 +157,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                 {subscription.paymentProofUrl ? (
                                     <div className="pt-3 border-t">
                                         <div className="flex items-center justify-between mb-2">
-                                            <p className="text-small-bold text-slate-900">Payment proof</p>
+                                            <p className="text-small-bold text-foreground">Payment proof</p>
                                             {subscription.paymentProofUploadedAt && (
                                                 <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
                                                     Uploaded {date(subscription.paymentProofUploadedAt, { dateStyle: "medium", timeStyle: "short" })}
@@ -168,17 +168,17 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                             <img
                                                 src={subscription.paymentProofUrl}
                                                 alt="Payment proof uploaded by customer"
-                                                className="max-h-64 rounded-lg border border-slate-200 hover:opacity-90 transition-opacity"
+                                                className="max-h-64 rounded-lg border border-border hover:opacity-90 transition-opacity"
                                             />
                                         </a>
                                     </div>
                                 ) : (
-                                    <p className="text-slate-500 pt-3 border-t">No payment proof uploaded yet.</p>
+                                    <p className="text-muted-foreground pt-3 border-t">No payment proof uploaded yet.</p>
                                 )}
                             </div>
                         ) : (
-                            <div className="space-y-3 text-sm text-slate-700">
-                                <p className="text-slate-500">Billed and collected automatically by Stripe.</p>
+                            <div className="space-y-3 text-sm text-foreground">
+                                <p className="text-muted-foreground">Billed and collected automatically by Stripe.</p>
                                 {subscription.stripeSubscriptionId && (
                                     <a
                                         href={`https://dashboard.stripe.com/subscriptions/${subscription.stripeSubscriptionId}`}
@@ -197,7 +197,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                 <div className="flex flex-col gap-6">
                     {isManual && (
                         <div className={`${sectionClass} no-print`}>
-                            <h2 className={sectionTitle}><ListChecks className="h-4 w-4 text-slate-400" />Membership status</h2>
+                            <h2 className={sectionTitle}><ListChecks className="h-4 w-4 text-muted-foreground" />Membership status</h2>
                             <div className="space-y-4">
                                 <div className="flex flex-col gap-2">
                                     <label className="text-small-bold">Payment Status</label>
@@ -205,7 +205,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select Status" />
                                         </SelectTrigger>
-                                        <SelectContent className="text-small-regular bg-white">
+                                        <SelectContent className="text-small-regular">
                                             <SelectItem value="Pending">Pending</SelectItem>
                                             <SelectItem value="Paid">Paid</SelectItem>
                                         </SelectContent>
@@ -217,7 +217,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select Status" />
                                         </SelectTrigger>
-                                        <SelectContent className="text-small-regular bg-white">
+                                        <SelectContent className="text-small-regular">
                                             <SelectItem value="active">Active</SelectItem>
                                             <SelectItem value="past_due">Past due</SelectItem>
                                             <SelectItem value="canceled">Canceled</SelectItem>
@@ -229,7 +229,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                     )}
 
                     <div className={sectionClass}>
-                        <h2 className={sectionTitle}><User className="h-4 w-4 text-slate-400" />Customer</h2>
+                        <h2 className={sectionTitle}><User className="h-4 w-4 text-muted-foreground" />Customer</h2>
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-full bg-grey-1 flex items-center justify-center">
@@ -266,13 +266,13 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
 
                     <div className={sectionClass}>
                         <div className="mb-4 flex flex-row flex-wrap items-center justify-between gap-3">
-                            <h2 className={sectionTitle + " mb-0"}><MapPin className="h-4 w-4 text-slate-400" />Shipping address</h2>
+                            <h2 className={sectionTitle + " mb-0"}><MapPin className="h-4 w-4 text-muted-foreground" />Shipping address</h2>
                             {address && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="h-7 gap-1.5 px-2 text-xs text-slate-500"
+                                    className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
                                     onClick={() => copyToClipboard(addressLines.join("\n"), "Address")}
                                 >
                                     <Copy className="w-3.5 h-3.5" /> Copy
@@ -281,14 +281,14 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                         </div>
                         {address ? (
                             <div className="space-y-3">
-                                <div className="text-sm leading-relaxed text-slate-700">
-                                    <p className="font-semibold text-slate-900">{address.name}</p>
+                                <div className="text-sm leading-relaxed text-foreground">
+                                    <p className="font-semibold text-foreground">{address.name}</p>
                                     <p>{address.line1}</p>
-                                    {formattedLine2 && <p className="text-slate-500">{formattedLine2}</p>}
-                                    <p className="font-medium text-slate-900">
+                                    {formattedLine2 && <p className="text-muted-foreground">{formattedLine2}</p>}
+                                    <p className="font-medium text-foreground">
                                         {address.city}, {address.state} {address.postalCode}
                                     </p>
-                                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                         {address.country}
                                     </p>
                                 </div>
@@ -304,7 +304,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                 )}
                             </div>
                         ) : (
-                            <p className="text-slate-500 text-sm">No shipping address on file — collected by Stripe at checkout.</p>
+                            <p className="text-muted-foreground text-sm">No shipping address on file — collected by Stripe at checkout.</p>
                         )}
                     </div>
                 </div>

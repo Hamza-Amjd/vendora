@@ -25,8 +25,8 @@ const EnvironmentBadge = ({ environment, className }: Props) => {
       className={clsx(
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
         isDev
-          ? "border-amber-300 bg-amber-50 text-amber-700"
-          : "border-emerald-200 bg-emerald-50 text-emerald-700",
+          ? "border-warning/30 bg-warning/10 text-warning"
+          : "border-success/30 bg-success/10 text-success",
         className
       )}
     >
@@ -34,7 +34,7 @@ const EnvironmentBadge = ({ environment, className }: Props) => {
         aria-hidden
         className={clsx(
           "h-1.5 w-1.5 rounded-full",
-          isDev ? "bg-amber-500" : "bg-emerald-500"
+          isDev ? "bg-warning" : "bg-success"
         )}
       />
       {isDev ? "Dev" : "Live"}

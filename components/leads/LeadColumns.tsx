@@ -21,8 +21,8 @@ export function renderLeadCard(lead: LeadType) {
     <div className="flex items-center gap-3">
       <EntityThumbnail alt={name} fallback={name} />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-slate-900">{lead.name || "N/A"}</p>
-        <p className="truncate text-xs text-slate-500">{lead.email}</p>
+        <p className="font-semibold text-foreground">{lead.name || "N/A"}</p>
+        <p className="truncate text-xs text-muted-foreground">{lead.email}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Badge variant={lead.type === "loyalty" ? "default" : "secondary"}>
             {lead.type === "loyalty" ? "Loyalty Program" : "Newsletter"}

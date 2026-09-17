@@ -37,7 +37,7 @@ const PAGE_SIZE = 10;
 
 const statusBadgeClass: Record<string, string> = {
   active: "border-green-200 bg-green-50 text-green-800",
-  canceled: "border-slate-200 bg-slate-100 text-slate-600",
+  canceled: "border-border bg-muted text-muted-foreground",
   past_due: "border-amber-200 bg-amber-50 text-amber-800",
 };
 
@@ -99,8 +99,8 @@ export default function PantryClubPage() {
     <div className="px-4 py-6 sm:px-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Pantry Club</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Pantry Club</h1>
+          <p className="text-muted-foreground mt-1">
             Recurring subscribers. Stripe members are billed automatically — manage those plans and
             cancellations in Stripe. Manual (e-transfer/bank) members are collected here each cycle by you.
           </p>
@@ -172,29 +172,29 @@ export default function PantryClubPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center gap-2 text-gray-500 py-12">
+            <div className="flex items-center justify-center gap-2 text-muted-foreground py-12">
               <RefreshCw className="h-5 w-5 animate-spin" />
               <span>Loading subscribers…</span>
             </div>
           ) : subscriptions.length === 0 ? (
-            <div className="py-12 text-center text-gray-600">
+            <div className="py-12 text-center text-muted-foreground">
               No Pantry Club subscribers yet.
             </div>
           ) : (
             <>
               <div className="space-y-3 lg:hidden">
                 {subscriptions.map((sub) => (
-                  <div key={sub._id} className="rounded-xl border border-slate-200 p-4">
+                  <div key={sub._id} className="rounded-xl border border-border p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <Link
                           href={`/pantry-club/${sub._id}`}
-                          className="font-semibold text-slate-900 hover:text-green-700"
+                          className="font-semibold text-foreground hover:text-primary"
                         >
                           {sub.customerName || "N/A"}
                         </Link>
-                        <p className="truncate text-xs text-slate-500">{sub.customerEmail}</p>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="truncate text-xs text-muted-foreground">{sub.customerEmail}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
                           {sub.planName}
                           {sub.paymentMethod === "manual" && sub.planPrice
                             ? ` · ${formatCad(sub.planPrice)}/mo`
@@ -218,7 +218,7 @@ export default function PantryClubPage() {
                           Manual · {sub.paymentStatus}
                         </Badge>
                       ) : (
-                        <Badge variant="secondary" className="border-slate-200 bg-slate-100 text-slate-600">
+                        <Badge variant="secondary" className="border-border bg-muted text-muted-foreground">
                           Stripe · Paid
                         </Badge>
                       )}
@@ -234,7 +234,7 @@ export default function PantryClubPage() {
                       )}
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2">
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-muted-foreground">
                         {sub.startDate
                           ? date(sub.startDate, { dateStyle: "medium" })
                           : "—"}
@@ -266,7 +266,7 @@ export default function PantryClubPage() {
               <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-gray-500 border-b">
+                    <tr className="text-left text-muted-foreground border-b">
                       <th className="py-2 pr-4 font-medium">Customer</th>
                       <th className="py-2 pr-4 font-medium">Plan</th>
                       <th className="py-2 pr-4 font-medium">Status</th>
@@ -280,15 +280,15 @@ export default function PantryClubPage() {
                     {subscriptions.map((sub) => (
                       <tr key={sub._id} className="border-b last:border-b-0">
                         <td className="py-3 pr-4">
-                          <Link href={`/pantry-club/${sub._id}`} className="font-medium text-gray-900 hover:text-blue-600 hover:underline">
+                          <Link href={`/pantry-club/${sub._id}`} className="font-medium text-foreground hover:text-primary hover:underline">
                             {sub.customerName || "N/A"}
                           </Link>
-                          <p className="text-xs text-gray-500">{sub.customerEmail}</p>
+                          <p className="text-xs text-muted-foreground">{sub.customerEmail}</p>
                         </td>
                         <td className="py-3 pr-4">
                           {sub.planName}
                           {sub.paymentMethod === "manual" && sub.planPrice ? (
-                            <p className="text-xs text-gray-500">{formatCad(sub.planPrice)}/mo</p>
+                            <p className="text-xs text-muted-foreground">{formatCad(sub.planPrice)}/mo</p>
                           ) : null}
                         </td>
                         <td className="py-3 pr-4">
@@ -321,12 +321,12 @@ export default function PantryClubPage() {
                               )}
                             </div>
                           ) : (
-                            <Badge variant="secondary" className="border-slate-200 bg-slate-100 text-slate-600">
+                            <Badge variant="secondary" className="border-border bg-muted text-muted-foreground">
                               Stripe · Paid
                             </Badge>
                           )}
                         </td>
-                        <td className="py-3 pr-4 text-gray-600">
+                        <td className="py-3 pr-4 text-muted-foreground">
                           {sub.startDate ? date(sub.startDate, { dateStyle: "medium" }) : "—"}
                         </td>
                         <td className="py-3 pr-4">
@@ -363,7 +363,7 @@ export default function PantryClubPage() {
               </div>
               {totalPages > 1 && (
                 <div className="flex items-center justify-between pt-4">
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     Page {page} of {totalPages} ({totalCount} total)
                   </p>
                   <div className="flex gap-2">

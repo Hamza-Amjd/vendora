@@ -62,8 +62,8 @@ const AddressField = ({ label, value }: { label: string; value?: string }) => {
     if (!hasAddressValue(value)) return null;
     return (
         <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-x-3 py-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 pt-0.5">{label}</p>
-            <p className="text-sm text-slate-900 break-words">{value}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground pt-0.5">{label}</p>
+            <p className="text-sm text-foreground break-words">{value}</p>
         </div>
     );
 };
@@ -158,8 +158,8 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
         ? date(orderDetails.createdAt, { dateStyle: "medium", timeStyle: "short" })
         : "";
 
-    const sectionClass = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-    const sectionTitle = "text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2"
+    const sectionClass = "rounded-xl border border-border bg-card p-5 shadow-sm"
+    const sectionTitle = "text-lg font-semibold text-foreground mb-4 flex items-center gap-2"
 
     const address = orderDetails.shippingAddress
     const addressFields = address
@@ -206,7 +206,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                         className={
                             status === "Delivered" || status === "Shipped"
                                 ? "border-green-200 bg-green-50 text-green-800"
-                                : "border-slate-200 bg-slate-100 text-slate-800"
+                                : "border-border bg-muted text-foreground"
                         }
                     >
                         {status}
@@ -217,10 +217,10 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
             backHref="/orders"
             actions={
                 <div className="flex flex-wrap gap-2 no-print">
-                    <Button variant="outline" onClick={() => window.print()} className="flex gap-2 border-slate-200">
+                    <Button variant="outline" onClick={() => window.print()} className="flex gap-2">
                         <Printer className="h-4 w-4" /> Print
                     </Button>
-                    <Button onClick={handleUpdateOrder} disabled={loading} className="bg-slate-900 text-white hover:bg-slate-800">
+                    <Button onClick={handleUpdateOrder} disabled={loading}>
                         <Save className="h-4 w-4" />
                         {loading ? "Saving..." : "Save changes"}
                     </Button>
@@ -230,7 +230,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <div className="flex flex-col gap-6 lg:col-span-2">
                     <div className={sectionClass}>
-                        <h2 className={sectionTitle}><Package className="h-4 w-4 text-slate-400" />Order items</h2>
+                        <h2 className={sectionTitle}><Package className="h-4 w-4 text-muted-foreground" />Order items</h2>
                         <DataTable
                           columns={itemColumns}
                           data={orderDetails.products}
@@ -243,7 +243,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
 
                     <div className={sectionClass}>
                         <div className="mb-4 flex flex-row flex-wrap items-center justify-between gap-3">
-                            <h2 className={sectionTitle + " mb-0"}><CreditCard className="h-4 w-4 text-slate-400" />Payment details</h2>
+                            <h2 className={sectionTitle + " mb-0"}><CreditCard className="h-4 w-4 text-muted-foreground" />Payment details</h2>
                             {orderDetails.invoiceUrl && (
                                 <Button
                                     variant="outline"
@@ -255,7 +255,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 </Button>
                             )}
                         </div>
-                        <div className="space-y-4 text-sm text-slate-700">
+                        <div className="space-y-4 text-sm text-foreground">
                             <div className="flex justify-between">
                                 <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})</span>
                                 <span>{formatCad(subtotal)}</span>
@@ -293,7 +293,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                             {orderDetails.paymentProofUrl && (
                                 <div className="mt-4 pt-4 border-t">
                                     <div className="flex items-center justify-between mb-2">
-                                        <p className="text-small-bold text-slate-900">Payment proof</p>
+                                        <p className="text-small-bold text-foreground">Payment proof</p>
                                         {orderDetails.paymentProofUploadedAt && (
                                             <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
                                                 Uploaded {date(orderDetails.paymentProofUploadedAt, { dateStyle: "medium", timeStyle: "short" })}
@@ -304,7 +304,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                         <img
                                             src={orderDetails.paymentProofUrl}
                                             alt="Payment proof uploaded by customer"
-                                            className="max-h-64 rounded-lg border border-slate-200 hover:opacity-90 transition-opacity"
+                                            className="max-h-64 rounded-lg border border-border hover:opacity-90 transition-opacity"
                                         />
                                     </a>
                                 </div>
@@ -313,7 +313,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                     </div>
 
                     <div className={sectionClass}>
-                        <h2 className={sectionTitle}><Truck className="h-4 w-4 text-slate-400" />Fulfillment &amp; tracking</h2>
+                        <h2 className={sectionTitle}><Truck className="h-4 w-4 text-muted-foreground" />Fulfillment &amp; tracking</h2>
                         <div className="space-y-4">
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div className="flex flex-col gap-2">
@@ -339,7 +339,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
 
                 <div className="flex flex-col gap-6">
                     <div className={`${sectionClass} no-print`}>
-                        <h2 className={sectionTitle}><ListChecks className="h-4 w-4 text-slate-400" />Order status</h2>
+                        <h2 className={sectionTitle}><ListChecks className="h-4 w-4 text-muted-foreground" />Order status</h2>
                         <div className="space-y-4">
                             <div className="flex flex-col gap-2">
                                 <label className="text-small-bold">Payment Status</label>
@@ -347,7 +347,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select Status" />
                                     </SelectTrigger>
-                                    <SelectContent className="text-small-regular bg-white">
+                                    <SelectContent className="text-small-regular">
                                         <SelectItem value="Pending">Pending</SelectItem>
                                         <SelectItem value="Paid">Paid</SelectItem>
                                         <SelectItem value="Failed">Failed</SelectItem>
@@ -362,7 +362,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select Status" />
                                     </SelectTrigger>
-                                    <SelectContent className="text-small-regular bg-white">
+                                    <SelectContent className="text-small-regular">
                                         <SelectItem value="Pending">Pending</SelectItem>
                                         <SelectItem value="Processing">Processing</SelectItem>
                                         <SelectItem value="Shipped">Shipped</SelectItem>
@@ -376,7 +376,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                     </div>
 
                     <div className={sectionClass}>
-                        <h2 className={sectionTitle}><User className="h-4 w-4 text-slate-400" />Customer</h2>
+                        <h2 className={sectionTitle}><User className="h-4 w-4 text-muted-foreground" />Customer</h2>
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-full bg-grey-1 flex items-center justify-center">
@@ -422,13 +422,13 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
 
                     <div className={sectionClass}>
                         <div className="mb-4 flex flex-row flex-wrap items-center justify-between gap-3">
-                            <h2 className={sectionTitle + " mb-0"}><MapPin className="h-4 w-4 text-slate-400" />Shipping address</h2>
+                            <h2 className={sectionTitle + " mb-0"}><MapPin className="h-4 w-4 text-muted-foreground" />Shipping address</h2>
                             {addressFields.length > 0 && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="h-7 gap-1.5 px-2 text-xs text-slate-500"
+                                    className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
                                     onClick={() => copyToClipboard(copyAddressText, "Address")}
                                 >
                                     <Copy className="w-3.5 h-3.5" /> Copy
@@ -437,7 +437,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                         </div>
                         {addressFields.length > 0 ? (
                             <div className="space-y-3">
-                                <div className="divide-y divide-slate-100">
+                                <div className="divide-y divide-border">
                                     {addressFields.map((field) => (
                                         <AddressField key={field.label} label={field.label} value={field.value} />
                                     ))}
@@ -454,12 +454,12 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 )}
                             </div>
                         ) : (
-                            <p className="text-slate-500 text-sm">No shipping address provided</p>
+                            <p className="text-muted-foreground text-sm">No shipping address provided</p>
                         )}
                     </div>
 
                     <div className={`${sectionClass} no-print`}>
-                        <h2 className={sectionTitle}><FileText className="h-4 w-4 text-slate-400" />Internal notes</h2>
+                        <h2 className={sectionTitle}><FileText className="h-4 w-4 text-muted-foreground" />Internal notes</h2>
                         <div>
                             <div className="flex flex-col gap-2">
                                 <label className="text-small-bold">Status Update Reason</label>
@@ -477,14 +477,14 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                             />
-                            <Button variant="ghost" size="sm" className="mt-2 text-slate-500">Post comment</Button>
+                            <Button variant="ghost" size="sm" className="mt-2 text-muted-foreground">Post comment</Button>
                         </div>
                     </div>
                 </div>
             </div>
 
             <Dialog open={isReasonModalOpen} onOpenChange={setIsReasonModalOpen}>
-                <DialogContent className="bg-white">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-orange-600">
                             <AlertCircle className="w-5 h-5" />

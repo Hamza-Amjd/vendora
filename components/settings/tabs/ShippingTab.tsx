@@ -55,7 +55,7 @@ const ShippingTab = ({ settings, update }: TabProps) => {
               key={label}
               type="button"
               onClick={() => update({ checkout: { ...checkout, allowedCountries: codes } })}
-              className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900"
+              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-muted-foreground/50 hover:text-foreground"
             >
               {label}
             </button>
@@ -107,10 +107,10 @@ const ShippingTab = ({ settings, update }: TabProps) => {
               {shipping.rates.map((rate, index) => (
                 <div
                   key={index}
-                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                  className="rounded-xl border border-border bg-muted/60 p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Rate {index + 1}
                     </p>
                     <button
@@ -118,7 +118,7 @@ const ShippingTab = ({ settings, update }: TabProps) => {
                       onClick={() =>
                         setShipping({ rates: shipping.rates.filter((_, i) => i !== index) })
                       }
-                      className="text-slate-400 transition-colors hover:text-red-600"
+                      className="text-muted-foreground transition-colors hover:text-destructive"
                       aria-label={`Remove rate ${index + 1}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -152,7 +152,7 @@ const ShippingTab = ({ settings, update }: TabProps) => {
                             setRate(index, { minDeliveryDays: Number(e.target.value) })
                           }
                         />
-                        <span className="text-sm text-slate-400">to</span>
+                        <span className="text-sm text-muted-foreground">to</span>
                         <Input
                           type="number"
                           min={0}
@@ -177,7 +177,7 @@ const ShippingTab = ({ settings, update }: TabProps) => {
                     </Field>
                   </div>
 
-                  <p className="mt-3 text-xs text-slate-500">
+                  <p className="mt-3 text-xs text-muted-foreground">
                     Shows as <strong>{rate.label || "Untitled"}</strong> —{" "}
                     {rate.amount > 0 ? formatMoney(rate.amount, region) : "Free"}, arriving in{" "}
                     {rate.minDeliveryDays}–{rate.maxDeliveryDays} business days.

@@ -137,8 +137,8 @@ export default function WholesaleRequestsPage() {
     <div className="px-4 py-6 sm:px-8 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Wholesale Requests</h1>
-          <p className="text-gray-600 mt-1">Manage and review wholesale order requests</p>
+          <h1 className="text-2xl font-bold text-foreground">Wholesale Requests</h1>
+          <p className="text-muted-foreground mt-1">Manage and review wholesale order requests</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -264,24 +264,24 @@ export default function WholesaleRequestsPage() {
         <CardContent>
           {loading ? (
             <div className="space-y-3 py-8">
-              <div className="flex items-center justify-center gap-2 text-gray-500">
+              <div className="flex items-center justify-center gap-2 text-muted-foreground">
                 <RefreshCw className="h-5 w-5 animate-spin" />
                 <span>Loading requests…</span>
               </div>
               <div className="rounded-lg border">
                 {[1, 2, 3, 4, 5].map((i) => (
                   <div key={i} className="flex items-center gap-4 p-4 border-b last:border-b-0">
-                    <div className="h-10 w-24 rounded bg-gray-200 animate-pulse" />
-                    <div className="h-4 flex-1 max-w-[200px] rounded bg-gray-200 animate-pulse" />
-                    <div className="h-4 w-32 rounded bg-gray-200 animate-pulse" />
-                    <div className="h-4 w-20 rounded bg-gray-200 animate-pulse" />
+                    <div className="h-10 w-24 rounded bg-muted animate-pulse" />
+                    <div className="h-4 flex-1 max-w-[200px] rounded bg-muted animate-pulse" />
+                    <div className="h-4 w-32 rounded bg-muted animate-pulse" />
+                    <div className="h-4 w-20 rounded bg-muted animate-pulse" />
                   </div>
                 ))}
               </div>
             </div>
           ) : wholesaleRequests.length === 0 || filteredRequests.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="text-gray-600 mb-2">
+              <p className="text-muted-foreground mb-2">
                 {statusFilter !== "all" || searchTerm
                   ? "No wholesale requests match your filters."
                   : "No wholesale requests yet."}
@@ -312,7 +312,7 @@ export default function WholesaleRequestsPage() {
               />
               {totalPages > 1 && (
                 <div className="flex items-center justify-between pt-4">
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     Page {page} of {totalPages} ({totalCount} total)
                   </p>
                   <div className="flex gap-2">

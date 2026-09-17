@@ -39,3 +39,7 @@ next-env.d.ts
 
 
 scripts/*
+
+.agents/*
+.claude/*
+bun.lock

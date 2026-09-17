@@ -10,6 +10,7 @@ import { navSections, superadminNavSection } from "@/lib/constants";
 import { useLogout } from "@/lib/hooks/useLogout";
 import EnvironmentBadge from "./EnvironmentBadge";
 import StoreSwitcher from "./StoreSwitcher";
+import ThemeToggle from "./ThemeToggle";
 
 export type NavPanelProps = {
   storeName?: string;
@@ -41,35 +42,35 @@ const NavPanel = ({
     <div className="flex h-full flex-col">
       <div
         className={clsx(
-          "flex items-center gap-3 border-b border-slate-100",
+          "flex items-center gap-3 border-b border-sidebar-border",
           compact ? "px-4 py-4" : "px-5 py-5"
         )}
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-teal-500/10 to-emerald-500/5 p-1.5 shadow-sm">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/[0.07] p-1.5">
           <Image
             src={logoUrl || "/vendora-icon.png"}
             alt={storeName || "Vendora"}
             width={36}
             height={36}
-            className="object-contain drop-shadow-sm"
+            className="object-contain"
             unoptimized
           />
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900">
+            <h1 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
               {storeName || "Vendora"}
             </h1>
             <EnvironmentBadge environment={environment} />
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             {isSuperadmin && !storeName ? "Platform · Super Admin" : "Admin dashboard"}
           </p>
         </div>
       </div>
 
       {isSuperadmin && (
-        <div className="border-b border-slate-100">
+        <div className="border-b border-sidebar-border">
           <StoreSwitcher currentSlug={currentStoreSlug} onSwitched={onNavigate} />
         </div>
       )}
@@ -80,9 +81,9 @@ const NavPanel = ({
           return (
             <div
               key={section.title}
-              className={isPlatform ? "border-t border-slate-100 pt-4" : undefined}
+              className={isPlatform ? "border-t border-sidebar-border pt-4" : undefined}
             >
-              <h3 className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <h3 className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80">
                 {section.title}
               </h3>
               <ul className="space-y-1">
@@ -94,12 +95,12 @@ const NavPanel = ({
                         href={link.url}
                         onClick={onNavigate}
                         className={clsx(
-                          "group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-all",
+                          "group flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
                           isActive
                             ? isPlatform
-                              ? "bg-violet-50 text-violet-700"
-                              : "bg-[#EFFFEF] text-green-700"
-                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                              ? "bg-violet-500/10 text-violet-600 dark:text-violet-400"
+                              : "bg-sidebar-accent text-sidebar-accent-foreground"
+                            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                         )}
                       >
                         <span
@@ -107,9 +108,9 @@ const NavPanel = ({
                             "inline-flex items-center justify-center text-base transition-colors",
                             isActive
                               ? isPlatform
-                                ? "text-violet-600"
-                                : "text-green-600"
-                              : "text-slate-400 group-hover:text-slate-500"
+                                ? "text-violet-600 dark:text-violet-400"
+                                : "text-sidebar-accent-foreground"
+                              : "text-muted-foreground/70 group-hover:text-foreground"
                           )}
                         >
                           {link.icon}
@@ -125,16 +126,17 @@ const NavPanel = ({
         })}
       </nav>
 
-      <div className="border-t border-slate-100 px-3 py-3">
+      <div className="flex items-center gap-2 border-t border-sidebar-border px-3 py-3">
         <button
           type="button"
           onClick={logout}
           disabled={loading}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
+          className="flex flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
         >
           <LogOut className="h-4 w-4" />
           <span>{loading ? "Logging out..." : "Logout"}</span>
         </button>
+        <ThemeToggle className="shrink-0 text-muted-foreground" />
       </div>
     </div>
   );

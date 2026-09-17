@@ -62,8 +62,8 @@ interface CustomerDetailsClientProps {
   orders: OrderRow[];
 }
 
-const sectionClass = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
-const sectionTitle = "mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900";
+const sectionClass = "rounded-xl border border-border bg-card p-5 shadow-sm";
+const sectionTitle = "mb-4 flex items-center gap-2 text-lg font-semibold text-foreground";
 
 export function CustomerDetailsClient({ customer, orders }: CustomerDetailsClientProps) {
   const { money: formatCad, date } = useMoney();
@@ -87,56 +87,56 @@ export function CustomerDetailsClient({ customer, orders }: CustomerDetailsClien
       <div className="grid gap-6 md:grid-cols-2">
         <div className={sectionClass}>
           <h2 className={sectionTitle}>
-            <User className="h-5 w-5 text-slate-500" />
+            <User className="h-5 w-5 text-muted-foreground" />
             Contact &amp; address
           </h2>
-          <div className="space-y-4 text-sm text-slate-700">
+          <div className="space-y-4 text-sm text-foreground">
             <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+              <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span>{customer.email}</span>
             </div>
             {customer.phone && (
               <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span>{customer.phone}</span>
               </div>
             )}
             {fullAddress && (
               <div className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <span>{fullAddress}</span>
               </div>
             )}
             {!fullAddress && !customer.phone && (
-              <p className="text-slate-500">No address or phone on file.</p>
+              <p className="text-muted-foreground">No address or phone on file.</p>
             )}
           </div>
         </div>
 
         <div className={sectionClass}>
           <h2 className={sectionTitle}>
-            <ShoppingBag className="h-5 w-5 text-slate-500" />
+            <ShoppingBag className="h-5 w-5 text-muted-foreground" />
             Summary
           </h2>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">Total orders</span>
-              <span className="font-medium text-slate-900">{customer.totalOrders}</span>
+              <span className="text-muted-foreground">Total orders</span>
+              <span className="font-medium text-foreground">{customer.totalOrders}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Total spent</span>
-              <span className="font-medium text-slate-900">{formatCad(customer.totalSpent ?? 0)}</span>
+              <span className="text-muted-foreground">Total spent</span>
+              <span className="font-medium text-foreground">{formatCad(customer.totalSpent ?? 0)}</span>
             </div>
             {customer.createdAt && (
-              <div className="flex justify-between border-t border-slate-100 pt-2">
-                <span className="text-slate-500">First seen</span>
-                <span className="text-slate-800">{formatDate(customer.createdAt)}</span>
+              <div className="flex justify-between border-t border-border pt-2">
+                <span className="text-muted-foreground">First seen</span>
+                <span className="text-foreground">{formatDate(customer.createdAt)}</span>
               </div>
             )}
             {customer.updatedAt && (
               <div className="flex justify-between">
-                <span className="text-slate-500">Last updated</span>
-                <span className="text-slate-800">{formatDate(customer.updatedAt)}</span>
+                <span className="text-muted-foreground">Last updated</span>
+                <span className="text-foreground">{formatDate(customer.updatedAt)}</span>
               </div>
             )}
           </div>
@@ -144,14 +144,14 @@ export function CustomerDetailsClient({ customer, orders }: CustomerDetailsClien
       </div>
 
       <div className={sectionClass}>
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Orders</h2>
+        <h2 className="mb-4 text-lg font-semibold text-foreground">Orders</h2>
         {orders.length === 0 ? (
-          <p className="py-4 text-sm text-slate-500">No orders yet.</p>
+          <p className="py-4 text-sm text-muted-foreground">No orders yet.</p>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-slate-200">
+          <div className="overflow-hidden rounded-lg border border-border">
             <Table>
               <TableHeader>
-                <TableRow className="bg-slate-50 hover:bg-slate-50">
+                <TableRow className="bg-muted hover:bg-muted">
                   <TableHead>Order</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Fulfillment</TableHead>
@@ -166,12 +166,12 @@ export function CustomerDetailsClient({ customer, orders }: CustomerDetailsClien
                     <TableCell>
                       <Link
                         href={`/orders/${order._id}`}
-                        className="font-medium text-slate-900 underline-offset-4 hover:text-green-700 hover:underline"
+                        className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                       >
                         #{String(order._id).slice(-6).toUpperCase()}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-sm text-slate-500">{formatDate(order.createdAt)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{formatDate(order.createdAt)}</TableCell>
                     <TableCell>
                       <Badge
                         className={fulfillmentStyles[order.status] ?? "bg-gray-400 text-white"}
@@ -187,7 +187,7 @@ export function CustomerDetailsClient({ customer, orders }: CustomerDetailsClien
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">{itemCount(order)}</TableCell>
-                    <TableCell className="text-right font-medium text-slate-900">
+                    <TableCell className="text-right font-medium text-foreground">
                       {formatCad(Number(order.totalAmount) || 0)}
                     </TableCell>
                   </TableRow>

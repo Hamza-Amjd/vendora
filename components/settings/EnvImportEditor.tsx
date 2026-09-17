@@ -318,7 +318,7 @@ const EnvImportEditor = ({
         <div
           role="tablist"
           aria-label="Environment editor"
-          className="inline-flex w-fit rounded-lg border border-slate-200 bg-slate-100 p-1"
+          className="inline-flex w-fit rounded-lg border border-border bg-muted p-1"
         >
           <button
             type="button"
@@ -327,14 +327,14 @@ const EnvImportEditor = ({
             className={cn(
               "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600",
               view === "variables"
-                ? "bg-white text-slate-900 shadow-xs font-semibold"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-card text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
             )}
             onClick={() => setView("variables")}
           >
             <List className="h-3.5 w-3.5 text-blue-600" />
             Variables View
-            <span className="ml-1 rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-slate-700">
+            <span className="ml-1 rounded-full bg-muted px-1.5 py-0.2 text-[10px] text-foreground">
               {stats.configured}/{stats.total}
             </span>
           </button>
@@ -345,12 +345,12 @@ const EnvImportEditor = ({
             className={cn(
               "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600",
               view === "raw"
-                ? "bg-white text-slate-900 shadow-xs font-semibold"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-card text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
             )}
             onClick={() => setView("raw")}
           >
-            <SquareTerminal className="h-3.5 w-3.5 text-slate-700" />
+            <SquareTerminal className="h-3.5 w-3.5 text-foreground" />
             Raw .env / Importer
           </button>
         </div>
@@ -398,20 +398,20 @@ const EnvImportEditor = ({
             type="button"
             variant="outline"
             size="sm"
-            className="cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs shadow-2xs"
+            className="cursor-pointer border-border bg-card text-foreground hover:bg-muted text-xs shadow-2xs"
             onClick={() => fileRef.current?.click()}
           >
-            <FileUp className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+            <FileUp className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
             Import .env
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs shadow-2xs"
+            className="cursor-pointer border-border bg-card text-foreground hover:bg-muted text-xs shadow-2xs"
             onClick={() => void pasteClipboard()}
           >
-            <ClipboardPaste className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+            <ClipboardPaste className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
             Quick Paste
           </Button>
         </div>
@@ -422,7 +422,7 @@ const EnvImportEditor = ({
         "rounded-xl border p-3.5 sm:p-4 transition-colors",
         revealedSecrets
           ? "border-emerald-200 bg-emerald-50/40"
-          : "border-slate-200 bg-slate-50/60"
+          : "border-border bg-muted/60"
       )}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
@@ -439,8 +439,8 @@ const EnvImportEditor = ({
                 </>
               ) : (
                 <>
-                  <Shield className="h-4 w-4 text-slate-600" />
-                  <span className="text-xs font-semibold text-slate-900">
+                  <Shield className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-foreground">
                     Setup Status: {stats.configured} of {stats.total} configured
                   </span>
                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
@@ -449,7 +449,7 @@ const EnvImportEditor = ({
                 </>
               )}
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-muted-foreground">
               {revealedSecrets
                 ? "Plaintext credential values are active. Click \"Lock Secrets\" anytime to re-obscure."
                 : "Secrets are encrypted at rest and obscured. Click \"Reveal Secrets\" to unlock with your password."}
@@ -464,8 +464,8 @@ const EnvImportEditor = ({
               className={cn(
                 "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                 filter === "all"
-                  ? "bg-slate-900 text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  ? "bg-foreground text-background shadow-2xs"
+                  : "bg-card text-muted-foreground border border-border hover:bg-muted"
               )}
             >
               All ({stats.total})
@@ -477,7 +477,7 @@ const EnvImportEditor = ({
                 "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                 filter === "configured"
                   ? "bg-emerald-700 text-white shadow-2xs"
-                  : "bg-white text-emerald-700 border border-slate-200 hover:bg-emerald-50"
+                  : "bg-card text-emerald-700 border border-border hover:bg-emerald-50"
               )}
             >
               Configured ({stats.configured})
@@ -489,7 +489,7 @@ const EnvImportEditor = ({
                 "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                 filter === "missing"
                   ? "bg-amber-600 text-white shadow-2xs"
-                  : "bg-white text-amber-700 border border-slate-200 hover:bg-amber-50"
+                  : "bg-card text-amber-700 border border-border hover:bg-amber-50"
               )}
             >
               Missing ({stats.missing})
@@ -498,7 +498,7 @@ const EnvImportEditor = ({
         </div>
 
         {/* Progress Track */}
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <div
             className="h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out"
             style={{ width: `${stats.percentage}%` }}
@@ -520,14 +520,14 @@ const EnvImportEditor = ({
 
       {/* Variables Tab */}
       {view === "variables" ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-          <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] gap-4 border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:grid">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+          <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] gap-4 border-b border-border bg-muted/80 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:grid">
             <span>Environment Key</span>
             <span>Value &amp; Obscuring</span>
             <span className="text-right">Status</span>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-border">
             {filteredSecretKeys.map((key) => {
               const state = secrets[key];
               const isConfigured = Boolean(state?.set);
@@ -542,25 +542,25 @@ const EnvImportEditor = ({
               return (
                 <div
                   key={key}
-                  className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] sm:items-center hover:bg-slate-50/40 transition-colors"
+                  className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] sm:items-center hover:bg-muted/40 transition-colors"
                 >
                   {/* Left: Key & Label */}
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-sm font-semibold text-slate-800">{SECRET_LABELS[key]}</p>
+                      <p className="text-sm font-semibold text-foreground">{SECRET_LABELS[key]}</p>
                       {isSensitive ? (
-                        <span className="inline-flex items-center rounded bg-slate-100 px-1 py-0.5 text-[9px] font-medium text-slate-500" title="Sensitive credential">
+                        <span className="inline-flex items-center rounded bg-muted px-1 py-0.5 text-[9px] font-medium text-muted-foreground" title="Sensitive credential">
                           <Lock className="h-2.5 w-2.5 mr-0.5" />
                           Secret
                         </span>
                       ) : null}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-slate-500">{envName}</span>
+                      <span className="font-mono text-[11px] text-muted-foreground">{envName}</span>
                       <button
                         type="button"
                         onClick={() => void copyToClipboard(envName, envName)}
-                        className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer transition-colors"
+                        className="text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer transition-colors"
                         title="Copy variable name"
                       >
                         {copiedKey === envName ? (
@@ -576,18 +576,18 @@ const EnvImportEditor = ({
                   <div>
                     {isConfigured && !isEditing ? (
                       /* Masked representation for already setup secrets */
-                      <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
+                      <div className="flex items-center justify-between rounded-lg border border-border bg-muted/80 px-3 py-2 text-xs">
                         <div className="flex items-center gap-2 font-mono overflow-hidden">
                           {revealedVal ? (
                             showPlain ? (
-                              <span className="text-slate-900 font-semibold select-all break-all">
+                              <span className="text-foreground font-semibold select-all break-all">
                                 {revealedVal}
                               </span>
                             ) : (
                               <>
-                                <span className="tracking-widest text-slate-700 select-none">••••••••••••••••</span>
+                                <span className="tracking-widest text-foreground select-none">••••••••••••••••</span>
                                 {state.hint ? (
-                                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                                  <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
                                     {state.hint}
                                   </span>
                                 ) : null}
@@ -595,17 +595,17 @@ const EnvImportEditor = ({
                             )
                           ) : isSensitive ? (
                             <>
-                              <span className="tracking-widest text-slate-700 select-none">••••••••••••••••</span>
+                              <span className="tracking-widest text-foreground select-none">••••••••••••••••</span>
                               {state.hint ? (
-                                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
                                   {state.hint}
                                 </span>
                               ) : (
-                                <span className="text-[11px] text-slate-400 italic">obscured</span>
+                                <span className="text-[11px] text-muted-foreground italic">obscured</span>
                               )}
                             </>
                           ) : (
-                            <span className="text-slate-700 font-medium">
+                            <span className="text-foreground font-medium">
                               {state.hint ? `••••••••${state.hint}` : "Configured"}
                             </span>
                           )}
@@ -617,7 +617,7 @@ const EnvImportEditor = ({
                               <button
                                 type="button"
                                 onClick={() => toggleVisibility(key)}
-                                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 cursor-pointer transition-colors"
+                                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer transition-colors"
                                 title={showPlain ? "Obscure value" : "Show plain text"}
                               >
                                 {showPlain ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -625,7 +625,7 @@ const EnvImportEditor = ({
                               <button
                                 type="button"
                                 onClick={() => void copyToClipboard(revealedVal, SECRET_LABELS[key] || envName)}
-                                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 cursor-pointer transition-colors"
+                                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer transition-colors"
                                 title="Copy secret value"
                               >
                                 <Copy className="h-3.5 w-3.5" />
@@ -638,7 +638,7 @@ const EnvImportEditor = ({
                                 setUnlockError("");
                                 setIsUnlockModalOpen(true);
                               }}
-                              className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 cursor-pointer transition-colors"
+                              className="p-1 rounded text-muted-foreground hover:text-blue-600 hover:bg-blue-50 cursor-pointer transition-colors"
                               title="Unlock with password to reveal"
                             >
                               <Lock className="h-3.5 w-3.5" />
@@ -672,7 +672,7 @@ const EnvImportEditor = ({
                           value={pendingVal ?? ""}
                           onChange={(e) => onSecretChange(key, e.target.value)}
                           className={cn(
-                            "font-mono text-[13px] pr-16 bg-white transition-colors",
+                            "font-mono text-[13px] pr-16 bg-card transition-colors",
                             isPending && "border-amber-400 focus-visible:ring-amber-500 bg-amber-50/20"
                           )}
                         />
@@ -684,7 +684,7 @@ const EnvImportEditor = ({
                               type="button"
                               tabIndex={-1}
                               onClick={() => toggleVisibility(key)}
-                              className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                               title={showPlain ? "Obscure value" : "Show plain text"}
                             >
                               {showPlain ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -695,7 +695,7 @@ const EnvImportEditor = ({
                             <button
                               type="button"
                               onClick={() => setEditingFields((prev) => ({ ...prev, [key]: false }))}
-                              className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                               title="Cancel change"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -735,11 +735,11 @@ const EnvImportEditor = ({
             {/* Cloudinary Cloud Name */}
             {showCloudinary ? (
               <>
-                <div className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] sm:items-center hover:bg-slate-50/40 transition-colors">
+                <div className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] sm:items-center hover:bg-muted/40 transition-colors">
                   <div className="space-y-0.5">
-                    <p className="text-sm font-semibold text-slate-800">Cloudinary Cloud Name</p>
+                    <p className="text-sm font-semibold text-foreground">Cloudinary Cloud Name</p>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-slate-500">
+                      <span className="font-mono text-[11px] text-muted-foreground">
                         NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
                       </span>
                       <button
@@ -750,7 +750,7 @@ const EnvImportEditor = ({
                             "NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME"
                           )
                         }
-                        className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer transition-colors"
+                        className="text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer transition-colors"
                       >
                         {copiedKey === "NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME" ? (
                           <Check className="h-3 w-3 text-emerald-600" />
@@ -766,7 +766,7 @@ const EnvImportEditor = ({
                       value={cloudinary.cloudName}
                       placeholder="e.g. your-cloud-name"
                       onChange={(e) => onCloudinaryChange({ ...cloudinary, cloudName: e.target.value })}
-                      className="font-mono text-[13px] bg-white"
+                      className="font-mono text-[13px] bg-card"
                     />
                   </div>
                   <div className="flex justify-start sm:justify-end">
@@ -775,17 +775,17 @@ const EnvImportEditor = ({
                 </div>
 
                 {/* Cloudinary Upload Preset */}
-                <div className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] sm:items-center hover:bg-slate-50/40 transition-colors">
+                <div className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_7.5rem] sm:items-center hover:bg-muted/40 transition-colors">
                   <div className="space-y-0.5">
-                    <p className="text-sm font-semibold text-slate-800">Upload Preset</p>
+                    <p className="text-sm font-semibold text-foreground">Upload Preset</p>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-slate-500">CLOUDINARY_UPLOAD_PRESET</span>
+                      <span className="font-mono text-[11px] text-muted-foreground">CLOUDINARY_UPLOAD_PRESET</span>
                       <button
                         type="button"
                         onClick={() =>
                           void copyToClipboard("CLOUDINARY_UPLOAD_PRESET", "CLOUDINARY_UPLOAD_PRESET")
                         }
-                        className="text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer transition-colors"
+                        className="text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer transition-colors"
                       >
                         {copiedKey === "CLOUDINARY_UPLOAD_PRESET" ? (
                           <Check className="h-3 w-3 text-emerald-600" />
@@ -803,7 +803,7 @@ const EnvImportEditor = ({
                       onChange={(e) =>
                         onCloudinaryChange({ ...cloudinary, uploadPreset: e.target.value })
                       }
-                      className="font-mono text-[13px] bg-white"
+                      className="font-mono text-[13px] bg-card"
                     />
                   </div>
                   <div className="flex justify-start sm:justify-end">
@@ -818,7 +818,7 @@ const EnvImportEditor = ({
         /* Raw Editor / Importer Tab */
         <div className="space-y-3">
           {/* Subtabs for Raw view: Active Setup vs Paste Importer */}
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -826,8 +826,8 @@ const EnvImportEditor = ({
                 className={cn(
                   "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                   rawTab === "active"
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:text-slate-900"
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 )}
               >
                 Active Setup (.env)
@@ -838,8 +838,8 @@ const EnvImportEditor = ({
                 className={cn(
                   "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                   rawTab === "paste"
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:text-slate-900"
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 )}
               >
                 Paste / Import New .env
@@ -853,7 +853,7 @@ const EnvImportEditor = ({
                   variant="outline"
                   size="sm"
                   onClick={() => void copyToClipboard(storefrontSnippet, "Storefront .env snippet")}
-                  className="h-8 text-xs cursor-pointer border-slate-200 bg-white shadow-2xs"
+                  className="h-8 text-xs cursor-pointer border-border bg-card shadow-2xs"
                 >
                   <FileCode2 className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
                   Copy Storefront .env
@@ -889,9 +889,9 @@ const EnvImportEditor = ({
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600 shadow-2xs">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground shadow-2xs">
                   <span className="flex items-center gap-1.5">
-                    <Lock className="h-3.5 w-3.5 text-slate-500" />
+                    <Lock className="h-3.5 w-3.5 text-muted-foreground" />
                     Sensitive credentials are masked with bullet dots.
                   </span>
                   <button
@@ -909,7 +909,7 @@ const EnvImportEditor = ({
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[12px] leading-6 text-slate-200 overflow-x-auto shadow-inner">
                 <pre className="whitespace-pre">{activeEnvExport}</pre>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-muted-foreground">
                 {revealedSecrets
                   ? "Caution: Decrypted plaintext credentials are shown above and will be included if copied."
                   : "This shows the current setup state for your store. Sensitive credentials like passwords and Stripe keys are safely masked with bullet dots."}
@@ -945,36 +945,36 @@ const EnvImportEditor = ({
                   autoCapitalize="none"
                   aria-label="Raw environment variables"
                   placeholder={ENV_PLACEHOLDER}
-                  className="min-h-[260px] resize-y rounded-xl border-0 bg-slate-950 font-mono text-[12px] leading-5 text-slate-100 caret-slate-100 selection:bg-slate-700 selection:text-white placeholder:text-slate-500 focus-visible:ring-slate-400 focus-visible:ring-offset-0"
+                  className="min-h-[260px] resize-y rounded-xl border-0 bg-slate-950 font-mono text-[12px] leading-5 text-slate-100 caret-slate-100 selection:bg-slate-700 selection:text-white placeholder:text-muted-foreground focus-visible:ring-slate-400 focus-visible:ring-offset-0"
                 />
               </div>
 
               {preview ? (
-                <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                <div className="space-y-1.5 rounded-lg border border-border bg-muted p-3 text-xs">
                   {preview.matched.length ? (
-                    <p className="text-slate-800">
+                    <p className="text-foreground">
                       Found <span className="font-semibold text-emerald-700">{preview.matched.length}</span> matching{" "}
                       {preview.matched.length === 1 ? "variable" : "variables"}:{" "}
-                      <span className="font-mono text-[11px] text-slate-600">
+                      <span className="font-mono text-[11px] text-muted-foreground">
                         {preview.matched.map((m) => m.envKey).join(", ")}
                       </span>
                     </p>
                   ) : (
-                    <p className="text-slate-500">No keys in this store&apos;s mapping.</p>
+                    <p className="text-muted-foreground">No keys in this store&apos;s mapping.</p>
                   )}
                   {preview.ignored.length ? (
-                    <p className="text-slate-500">
+                    <p className="text-muted-foreground">
                       Skipped database/platform keys: {preview.ignored.join(", ")}
                     </p>
                   ) : null}
                   {preview.unknown.length ? (
-                    <p className="text-slate-400">
+                    <p className="text-muted-foreground">
                       Unmapped keys: {preview.unknown.join(", ")}
                     </p>
                   ) : null}
                 </div>
               ) : (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Paste a full .env, drop a file, or click Quick Paste. Mapped variables will be populated into the variables list.
                 </p>
               )}
@@ -994,8 +994,8 @@ const EnvImportEditor = ({
       )}
 
       {/* Environment Footnote */}
-      <div className="flex items-center gap-2 rounded-lg bg-slate-100/80 px-3 py-2 text-[11px] text-slate-500">
-        <ShieldCheck className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+      <div className="flex items-center gap-2 rounded-lg bg-muted/80 px-3 py-2 text-[11px] text-muted-foreground">
+        <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
         <span>
           {environment === "development"
             ? "You are managing credentials for the DEVELOPMENT store database."
@@ -1012,10 +1012,10 @@ const EnvImportEditor = ({
                 <KeyRound className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base font-semibold text-slate-900">
+                <DialogTitle className="text-base font-semibold text-foreground">
                   Reveal Environment Secrets
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                   Enter your admin account password to decrypt and view stored credentials.
                 </DialogDescription>
               </div>
@@ -1024,7 +1024,7 @@ const EnvImportEditor = ({
 
           <form onSubmit={handleUnlockSubmit} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <Label htmlFor="admin-unlock-password" className="text-xs font-medium text-slate-700">
+              <Label htmlFor="admin-unlock-password" className="text-xs font-medium text-foreground">
                 Admin Password
               </Label>
               <Input
@@ -1042,7 +1042,7 @@ const EnvImportEditor = ({
               {unlockError ? (
                 <p className="text-xs text-red-600 font-medium">{unlockError}</p>
               ) : (
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-muted-foreground">
                   Password verification is rate-limited to protect your credentials.
                 </p>
               )}
@@ -1105,7 +1105,7 @@ const StatusBadge = ({ set, hint, pending }: { set: boolean; hint: string; pendi
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
+    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
       Not set
     </span>
   );

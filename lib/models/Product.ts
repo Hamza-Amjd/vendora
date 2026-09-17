@@ -71,7 +71,18 @@ export const ProductSchema = new mongoose.Schema({
   stripePriceId: { type: String, default: "" },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
+
+  // --- Analytics / inventory fields ------------------------------------
+  cost: { type: Number, default: undefined }, // unit cost, for margin
+  sku: { type: String, default: "" },
+  lowStockThreshold: { type: Number, default: 10 },
+  archivedAt: Date,
 }, { toJSON: { getters: true } });
+
+ProductSchema.index({ stock: 1 });
+ProductSchema.index({ category: 1, subcategory: 1 });
+ProductSchema.index({ isBestSeller: 1 });
+ProductSchema.index({ title: "text", tags: "text" });
 
 const Product = mongoose.models.Product || mongoose.model("Product", ProductSchema);
 

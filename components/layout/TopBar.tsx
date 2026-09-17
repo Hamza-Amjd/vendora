@@ -52,7 +52,7 @@ const TopBar = ({
 
   return (
     <>
-      <div className="dashboard-topbar sticky top-0 z-30 mb-2 flex h-14 items-center justify-between rounded-xl border border-slate-200 bg-white px-3 shadow-xl lg:hidden">
+      <div className="dashboard-topbar sticky top-0 z-30 mb-2 flex h-14 items-center justify-between rounded-xl border border-border bg-card px-3 shadow-xl shadow-foreground/[0.03] lg:hidden">
         <Button
           variant="ghost"
           size="icon"
@@ -64,7 +64,7 @@ const TopBar = ({
         </Button>
 
         <Link href="/" className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-teal-500/10 to-emerald-500/5 p-1">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/[0.07] p-1">
             <Image
               src={logoUrl || "/vendora-icon.png"}
               alt={storeName || "Vendora"}
@@ -74,7 +74,7 @@ const TopBar = ({
               unoptimized
             />
           </div>
-          <span className="truncate text-sm font-semibold text-slate-900">
+          <span className="truncate text-sm font-semibold text-foreground">
             {storeName || "Vendora"}
           </span>
         </Link>
@@ -84,7 +84,7 @@ const TopBar = ({
 
       <div
         className={clsx(
-          "fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm transition-opacity duration-300 lg:hidden",
+          "fixed inset-0 z-40 bg-foreground/45 backdrop-blur-sm transition-opacity duration-300 lg:hidden",
           isOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
         onClick={() => setIsOpen(false)}
@@ -95,7 +95,7 @@ const TopBar = ({
           aria-modal="true"
           aria-label="Navigation"
           className={clsx(
-            "flex h-full w-[270px] flex-col overflow-hidden rounded-r-2xl border-r border-slate-200/60 bg-white shadow-2xl transition-transform duration-300",
+            "flex h-full w-[270px] flex-col overflow-hidden rounded-r-2xl border-r border-sidebar-border bg-sidebar shadow-2xl transition-transform duration-300",
             isOpen ? "translate-x-0" : "-translate-x-full"
           )}
           onClick={(event) => event.stopPropagation()}

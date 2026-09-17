@@ -12,9 +12,9 @@ export const Section = ({
   description?: string;
   children: React.ReactNode;
 }) => (
-  <section className="rounded-xl border border-slate-200 bg-white p-5">
-    <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-    {description ? <p className="mt-0.5 text-xs text-slate-500">{description}</p> : null}
+  <section className="rounded-xl border border-border bg-card p-5">
+    <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+    {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
     <div className="mt-4 space-y-4">{children}</div>
   </section>
 );
@@ -35,7 +35,7 @@ export const Field = ({
       {label}
     </Label>
     {children}
-    {hint ? <p className="text-xs text-slate-500">{hint}</p> : null}
+    {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
   </div>
 );
 
@@ -53,7 +53,7 @@ export const ToggleRow = ({
   <div className="flex items-start justify-between gap-4">
     <div className="space-y-0.5">
       <Label className="text-sm">{label}</Label>
-      {hint ? <p className="text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
     <Switch checked={checked} onCheckedChange={onChange} />
   </div>
@@ -79,11 +79,11 @@ export function CardChoice<T extends string>({
           className={`rounded-xl border-2 p-4 text-left transition-colors ${
             value === opt.value
               ? "border-[#6D4C41] bg-[#6D4C41]/5"
-              : "border-slate-200 hover:border-slate-300"
+              : "border-border hover:border-muted-foreground/40"
           }`}
         >
-          <p className="text-sm font-medium">{opt.title}</p>
-          <p className="mt-1 text-xs text-slate-500">{opt.description}</p>
+          <p className="text-sm font-medium text-foreground">{opt.title}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{opt.description}</p>
         </button>
       ))}
     </div>
@@ -100,8 +100,8 @@ export const Callout = ({
   <div
     className={`rounded-xl border p-4 text-sm leading-relaxed ${
       tone === "warning"
-        ? "border-amber-200 bg-amber-50 text-amber-900"
-        : "border-slate-200 bg-slate-50 text-slate-700"
+        ? "border-warning/30 bg-warning/10 text-warning"
+        : "border-border bg-muted text-muted-foreground"
     }`}
   >
     {children}

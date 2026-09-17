@@ -14,11 +14,11 @@ export function renderCollectionCard(collection: CollectionType) {
       <div className="min-w-0 flex-1">
         <Link
           href={`/collections/${collection._id}`}
-          className="font-semibold text-slate-900 hover:text-green-700"
+          className="font-semibold text-foreground hover:text-primary"
         >
           {collection.title}
         </Link>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           {collection.products?.length ?? 0} product
           {(collection.products?.length ?? 0) === 1 ? "" : "s"}
         </p>
@@ -37,7 +37,7 @@ export const columns: ColumnDef<CollectionType>[] = [
         <EntityThumbnail src={row.original.image} alt={row.original.title} />
         <Link
           href={`/collections/${row.original._id}`}
-          className="font-medium text-slate-900 hover:text-green-700"
+          className="font-medium text-foreground hover:text-primary"
         >
           {row.original.title}
         </Link>

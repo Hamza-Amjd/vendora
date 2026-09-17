@@ -30,7 +30,7 @@ const DetailPageShell = ({
   return (
     <section
       className={cn(
-        "m-1 flex min-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-xl",
+        "m-1 flex min-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xl shadow-foreground/[0.03]",
         className
       )}
     >
@@ -40,15 +40,15 @@ const DetailPageShell = ({
             <div className="flex items-start gap-4">
               <Link
                 href={backHref}
-                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100"
+                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 aria-label={backLabel}
               >
                 <ArrowLeft className="h-5 w-5" />
               </Link>
               <div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900">{title}</div>
+                <div className="text-2xl font-bold tracking-tight text-foreground">{title}</div>
                 {subtitle ? (
-                  <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
                 ) : null}
               </div>
             </div>
