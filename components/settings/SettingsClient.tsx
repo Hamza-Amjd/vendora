@@ -95,7 +95,7 @@ const SettingsClient = () => {
 
   if (loading || !settings) {
     return (
-      <div className="flex h-64 items-center justify-center text-slate-400">
+      <div className="flex h-64 items-center justify-center text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     );
@@ -128,7 +128,7 @@ const SettingsClient = () => {
 
       <Separator className="bg-grey-1" />
 
-      <div className="flex flex-wrap gap-1 border-b border-slate-200">
+      <div className="flex flex-wrap gap-1 border-b border-border">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -137,7 +137,7 @@ const SettingsClient = () => {
             className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
               active === tab.id
                 ? "border-[#6D4C41] text-[#6D4C41]"
-                : "border-transparent text-slate-500 hover:text-slate-900"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {tab.label}

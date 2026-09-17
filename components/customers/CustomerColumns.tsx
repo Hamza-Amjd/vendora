@@ -12,9 +12,9 @@ export function renderCustomerCard(customer: CustomerType, region: Region) {
     <Link href={`/customers/${customer._id}`} className="flex items-center gap-3">
       <EntityThumbnail alt={customer.name} fallback={customer.name} />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-slate-900">{customer.name}</p>
-        <p className="truncate text-xs text-slate-500">{customer.email}</p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="font-semibold text-foreground">{customer.name}</p>
+        <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
           {customer.totalOrders} orders · {formatMoney(customer.totalSpent || 0, region)}
         </p>
       </div>

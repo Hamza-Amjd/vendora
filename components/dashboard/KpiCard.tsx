@@ -1,7 +1,6 @@
 import { ReactNode } from "react";
 import Link from "next/link";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type KpiCardProps = {
@@ -12,8 +11,11 @@ type KpiCardProps = {
   href?: string;
   className?: string;
   valueClassName?: string;
+  iconClassName?: string;
 };
 
+/** A KPI tile: icon badge top-left, big bold value, small label below -
+ * the bento-card pattern used across the dashboard's stat rows. */
 export default function KpiCard({
   title,
   value,
@@ -22,31 +24,48 @@ export default function KpiCard({
   href,
   className,
   valueClassName,
+  iconClassName,
 }: KpiCardProps) {
   const inner = (
-    <>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-5 sm:pb-2">
-        <CardTitle className="text-sm font-medium text-slate-600">{title}</CardTitle>
-        {icon ? <span className="text-slate-400">{icon}</span> : null}
-      </CardHeader>
-      <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
-        <div className={cn("text-xl font-bold tracking-tight text-slate-900 sm:text-2xl", valueClassName)}>
+    <div className="flex flex-col gap-3 p-4 sm:p-5">
+      {icon ? (
+        <span
+          className={cn(
+            "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-muted text-foreground",
+            iconClassName
+          )}
+        >
+          {icon}
+        </span>
+      ) : null}
+      <div className="space-y-1">
+        <div className={cn("text-2xl font-bold tracking-tight text-foreground", valueClassName)}>
           {value}
         </div>
-        {hint ? <div className="mt-1 text-xs text-slate-500">{hint}</div> : null}
-      </CardContent>
-    </>
+        <p className="text-sm text-muted-foreground">{title}</p>
+        {hint ? <div className="text-xs">{hint}</div> : null}
+      </div>
+    </div>
   );
 
   return (
-    <Card className={cn("rounded-xl border-slate-200 shadow-sm", className)}>
+    <div
+      className={cn(
+        "rounded-2xl border border-border bg-card shadow-sm shadow-foreground/[0.02] transition-shadow",
+        href && "hover:shadow-md hover:shadow-foreground/[0.04]",
+        className
+      )}
+    >
       {href ? (
-        <Link href={href} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
+        <Link
+          href={href}
+          className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {inner}
         </Link>
       ) : (
         inner
       )}
-    </Card>
+    </div>
   );
 }

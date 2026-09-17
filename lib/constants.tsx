@@ -11,6 +11,7 @@ import {
   Store,
   Repeat,
   ShieldCheck,
+  BarChart3,
 } from "lucide-react";
 
 import type { JSX } from "react";
@@ -21,88 +22,60 @@ type NavItem = {
   label: string;
 };
 
-export const navLinks = [
-  {
-    url: "/",
-    icon: <LayoutDashboard size={20}/>,
-    label: "Dashboard",
-  },
-  {
-    url: "/collections",
-    icon: <Shapes size={20}/>,
-    label: "Collections",
-  },
-  {
-    url: "/categories",
-    icon: <Folder size={20}/>,
-    label: "Categories",
-  },
-  {
-    url: "/products",
-    icon: <Tag size={20}/>,
-    label: "Products",
-  },
-  {
-    url: "/orders",
-    icon: <ShoppingBag size={20}/>,
-    label: "Orders",
-  },
-  {
-    url: "/customers",
-    icon: <UsersRound size={20}/>,
-    label: "Customers",
-  },
-  {
-    url: "/wholesale",
-    icon: <Package size={20}/>,
-    label: "Wholesale",
-  },
-  {
-    url: "/leads",
-    icon: <UserPlus size={20}/>,
-    label: "Leads",
-  },
-  {
-    url: "/pantry-club",
-    icon: <Repeat size={20}/>,
-    label: "Pantry Club",
-  },
-  {
-    url: "/settings",
-    icon: <Settings size={20}/>,
-    label: "Settings",
-  },
-  {
-    url: "/settings/store",
-    icon: <Store size={20}/>,
-    label: "Store config",
-  },
+const dashboardLink: NavItem = { url: "/", icon: <LayoutDashboard size={20} />, label: "Dashboard" };
+const analyticsLink: NavItem = { url: "/analytics", icon: <BarChart3 size={20} />, label: "Analytics" };
+const collectionsLink: NavItem = { url: "/collections", icon: <Shapes size={20} />, label: "Collections" };
+const categoriesLink: NavItem = { url: "/categories", icon: <Folder size={20} />, label: "Categories" };
+const productsLink: NavItem = { url: "/products", icon: <Tag size={20} />, label: "Products" };
+const ordersLink: NavItem = { url: "/orders", icon: <ShoppingBag size={20} />, label: "Orders" };
+const customersLink: NavItem = { url: "/customers", icon: <UsersRound size={20} />, label: "Customers" };
+const wholesaleLink: NavItem = { url: "/wholesale", icon: <Package size={20} />, label: "Wholesale" };
+const leadsLink: NavItem = { url: "/leads", icon: <UserPlus size={20} />, label: "Leads" };
+const pantryClubLink: NavItem = { url: "/pantry-club", icon: <Repeat size={20} />, label: "Pantry Club" };
+const settingsLink: NavItem = { url: "/settings", icon: <Settings size={20} />, label: "Settings" };
+const storeConfigLink: NavItem = { url: "/settings/store", icon: <Store size={20} />, label: "Store config" };
+
+/** Flat list, kept for any code that still wants every link regardless of
+ * section (e.g. a future command palette / search-all-pages feature). */
+export const navLinks: NavItem[] = [
+  dashboardLink,
+  analyticsLink,
+  collectionsLink,
+  categoriesLink,
+  productsLink,
+  ordersLink,
+  customersLink,
+  wholesaleLink,
+  leadsLink,
+  pantryClubLink,
+  settingsLink,
+  storeConfigLink,
 ];
 
 export const navSections: { title: string; items: NavItem[] }[] = [
   {
     title: "Organization",
-    items: [navLinks[0]],
+    items: [dashboardLink, analyticsLink],
   },
   {
     title: "Catalog",
-    items: [navLinks[1], navLinks[2], navLinks[3]],
+    items: [collectionsLink, categoriesLink, productsLink],
   },
   {
     title: "Orders",
-    items: [navLinks[4], navLinks[6]],
+    items: [ordersLink, wholesaleLink],
   },
   {
     title: "Subscriptions",
-    items: [navLinks[8]],
+    items: [pantryClubLink],
   },
   {
     title: "People",
-    items: [navLinks[5], navLinks[7]],
+    items: [customersLink, leadsLink],
   },
   {
     title: "System",
-    items: [navLinks[9], navLinks[10]],
+    items: [settingsLink, storeConfigLink],
   },
 ];
 

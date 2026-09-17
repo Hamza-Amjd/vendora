@@ -35,7 +35,7 @@ const EntityThumbnail = ({
         width={size}
         height={size}
         className={cn(
-          "shrink-0 rounded-lg border border-slate-200 object-cover",
+          "shrink-0 rounded-lg border border-border object-cover",
           className
         )}
         style={{ width: size, height: size }}
@@ -48,13 +48,13 @@ const EntityThumbnail = ({
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500",
+        "flex shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-[11px] font-semibold text-muted-foreground",
         className
       )}
       style={{ width: size, height: size }}
       aria-hidden
     >
-      {label ? label : <ImageIcon className="h-4 w-4 text-slate-400" />}
+      {label ? label : <ImageIcon className="h-4 w-4 text-muted-foreground" />}
     </div>
   );
 };

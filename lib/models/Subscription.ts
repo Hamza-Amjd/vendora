@@ -32,6 +32,9 @@ export const subscriptionSchema = new mongoose.Schema({
   canceledAt: Date,
 });
 
+subscriptionSchema.index({ status: 1 });
+subscriptionSchema.index({ startDate: -1 });
+
 const Subscription = mongoose.models.Subscription || mongoose.model("Subscription", subscriptionSchema);
 
 export default Subscription;

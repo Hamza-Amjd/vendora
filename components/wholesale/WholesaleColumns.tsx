@@ -90,12 +90,12 @@ export function renderWholesaleCard(
         <p className="font-mono text-sm font-semibold text-blue-600">
           #{request._id.slice(-6).toUpperCase()}
         </p>
-        <p className="font-medium text-slate-900">{request.contactName}</p>
-        <p className="text-xs text-slate-500">{request.email}</p>
+        <p className="font-medium text-foreground">{request.contactName}</p>
+        <p className="text-xs text-muted-foreground">{request.email}</p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {getStatusBadge(request.status)}
           <span className="text-sm font-semibold">{formatMoney(request.orderTotal, region)}</span>
-          <span className="text-xs text-slate-500">{shortDate(request.submittedAt, region)}</span>
+          <span className="text-xs text-muted-foreground">{shortDate(request.submittedAt, region)}</span>
         </div>
       </Link>
       <ActionsCell wholesaleRequest={request} onDelete={onDelete} />

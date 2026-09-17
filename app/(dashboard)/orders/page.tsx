@@ -27,43 +27,48 @@ const emptyPayment = {
   failed: 0,
 };
 
+type OrderStats = {
+  total: number;
+  fulfillment: typeof emptyFulfillment;
+  payment: typeof emptyPayment;
+};
+
 const Orders = () => {
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<any[]>([]);
+  // Server-computed, via /api/orders/stats - counts across the WHOLE table,
+  // not just the currently loaded/filtered page, so they stay correct
+  // regardless of what the table view is showing.
+  const [stats, setStats] = useState<OrderStats>({
+    total: 0,
+    fulfillment: emptyFulfillment,
+    payment: emptyPayment,
+  });
   const { region } = useMoney();
   const columns = useMemo(() => getColumns(region), [region]);
-
-  const stats = useMemo(() => {
-    const fulfillment = { ...emptyFulfillment };
-    const payment = { ...emptyPayment };
-
-    for (const order of orders) {
-      const fulfillmentKey = String(order.fulfillmentStatus || "Pending").toLowerCase();
-      if (fulfillmentKey in fulfillment) {
-        fulfillment[fulfillmentKey as keyof typeof fulfillment] += 1;
-      }
-
-      const paymentStatus = order.paymentStatus || "Pending";
-      if (paymentStatus === "Paid") payment.paid += 1;
-      else if (paymentStatus === "Refunded") payment.refunded += 1;
-      else if (paymentStatus === "Failed") payment.failed += 1;
-      else payment.paymentPending += 1;
-    }
-
-    return { total: orders.length, fulfillment, payment };
-  }, [orders]);
 
   const getOrders = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/orders", { cache: "no-store" });
-      if (!res.ok) {
+      const [ordersRes, statsRes] = await Promise.all([
+        fetch("/api/orders", { cache: "no-store" }),
+        fetch("/api/orders/stats", { cache: "no-store" }),
+      ]);
+      if (!ordersRes.ok) {
         toast.error("Failed to load orders");
         setOrders([]);
-        return;
+      } else {
+        const data = await ordersRes.json();
+        setOrders(Array.isArray(data) ? data : []);
       }
-      const data = await res.json();
-      setOrders(Array.isArray(data) ? data : []);
+      if (statsRes.ok) {
+        const statsData = await statsRes.json();
+        setStats({
+          total: statsData.total ?? 0,
+          fulfillment: { ...emptyFulfillment, ...statsData.fulfillment },
+          payment: { ...emptyPayment, ...statsData.payment },
+        });
+      }
     } catch (err) {
       console.error("[orders_GET]", err);
       toast.error("Failed to load orders");
@@ -107,7 +112,7 @@ const Orders = () => {
               <CardTitle className="text-sm font-medium">Paid</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{stats.payment?.paid ?? 0}</div>
+              <div className="text-2xl font-bold text-success">{stats.payment?.paid ?? 0}</div>
             </CardContent>
           </Card>
           <Card>
@@ -115,7 +120,7 @@ const Orders = () => {
               <CardTitle className="text-sm font-medium">Pending</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{stats.payment?.paymentPending ?? 0}</div>
+              <div className="text-2xl font-bold text-warning">{stats.payment?.paymentPending ?? 0}</div>
             </CardContent>
           </Card>
           <Card>
@@ -123,7 +128,7 @@ const Orders = () => {
               <CardTitle className="text-sm font-medium">Processing</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{(stats.fulfillment?.processing ?? 0) + (stats.fulfillment?.pending ?? 0)}</div>
+              <div className="text-2xl font-bold text-info">{(stats.fulfillment?.processing ?? 0) + (stats.fulfillment?.pending ?? 0)}</div>
             </CardContent>
           </Card>
           <Card>
@@ -131,7 +136,7 @@ const Orders = () => {
               <CardTitle className="text-sm font-medium">Shipped</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-purple-600">{stats.fulfillment?.shipped ?? 0}</div>
+              <div className="text-2xl font-bold text-chart-7">{stats.fulfillment?.shipped ?? 0}</div>
             </CardContent>
           </Card>
           <Card>
@@ -139,7 +144,7 @@ const Orders = () => {
               <CardTitle className="text-sm font-medium">Delivered</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{stats.fulfillment?.delivered ?? 0}</div>
+              <div className="text-2xl font-bold text-success">{stats.fulfillment?.delivered ?? 0}</div>
             </CardContent>
           </Card>
         </div>

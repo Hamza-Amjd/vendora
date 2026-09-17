@@ -132,6 +132,9 @@ export const wholesaleRequestSchema = new mongoose.Schema({
   ],
 });
 
+wholesaleRequestSchema.index({ status: 1, submittedAt: -1 });
+wholesaleRequestSchema.index({ email: 1 });
+
 const WholesaleRequest = mongoose.models.WholesaleRequest || mongoose.model("WholesaleRequest", wholesaleRequestSchema);
 
 export default WholesaleRequest;

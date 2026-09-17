@@ -16,7 +16,7 @@ export function renderCategoryCard(category: CategoryType, showTypedFields = fal
       <div className="min-w-0 flex-1">
         <Link
           href={`/categories/${category._id}`}
-          className="font-semibold text-slate-900 hover:text-green-700"
+          className="font-semibold text-foreground hover:text-primary"
         >
           {category.name}
           {showTypedFields && category.type && category.type !== "standard"
@@ -24,7 +24,7 @@ export function renderCategoryCard(category: CategoryType, showTypedFields = fal
             : ""}
         </Link>
         {showTypedFields && subs ? (
-          <p className="text-xs text-slate-500 truncate">{subs}</p>
+          <p className="text-xs text-muted-foreground truncate">{subs}</p>
         ) : null}
       </div>
       <Delete item="category" id={category._id} />
@@ -42,7 +42,7 @@ export function getCategoryColumns(showTypedFields = false): ColumnDef<CategoryT
           <EntityThumbnail src={row.original.image} alt={row.original.name} />
           <Link
             href={`/categories/${row.original._id}`}
-            className="font-medium text-slate-900 hover:text-green-700"
+            className="font-medium text-foreground hover:text-primary"
           >
             {row.original.name}
           </Link>

@@ -35,7 +35,7 @@ const StorePickerGrid = ({ stores }: { stores: StoreOption[] }) => {
 
   if (stores.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+      <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
         No stores are registered on this platform yet.
       </p>
     );
@@ -50,24 +50,24 @@ const StorePickerGrid = ({ stores }: { stores: StoreOption[] }) => {
           onClick={() => pick(store.slug)}
           disabled={switchingSlug !== null}
           className={cn(
-            "group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-1/40 hover:shadow-md disabled:pointer-events-none disabled:opacity-60"
+            "group flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md disabled:pointer-events-none disabled:opacity-60"
           )}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 group-hover:bg-blue-3 group-hover:text-blue-1">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary">
               <Store className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-slate-900">{store.name}</p>
-              <p className="truncate text-xs text-slate-500">
+              <p className="truncate text-sm font-medium text-foreground">{store.name}</p>
+              <p className="truncate text-xs text-muted-foreground">
                 {store.status === "suspended" ? "Suspended" : "Active"}
               </p>
             </div>
           </div>
           {switchingSlug === store.slug ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-400" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
           ) : (
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-1" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
           )}
         </button>
       ))}

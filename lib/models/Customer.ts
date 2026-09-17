@@ -25,8 +25,18 @@ export const customerSchema = new mongoose.Schema({
   updatedAt: {
     type: Date,
     default: Date.now,
-  }
+  },
+
+  // --- Analytics fields --------------------------------------------------
+  firstOrderAt: Date,
+  lastOrderAt: Date,
+  tags: { type: [String], default: [] },
+  marketingOptIn: { type: Boolean, default: false },
 });
+
+customerSchema.index({ totalSpent: -1 });
+customerSchema.index({ createdAt: -1 });
+customerSchema.index({ lastOrderAt: -1 });
 
 const Customer = mongoose.models.Customer || mongoose.model("Customer", customerSchema);
 

@@ -16,9 +16,9 @@ type StockStepperProps = {
 };
 
 const stockTone = (value: number) => {
-  if (value <= 0) return "text-red-600";
-  if (value <= 5) return "text-amber-600";
-  return "text-slate-900";
+  if (value <= 0) return "text-destructive";
+  if (value <= 5) return "text-warning";
+  return "text-foreground";
 };
 
 const StockStepper = ({
@@ -86,7 +86,7 @@ const StockStepper = ({
         type="button"
         variant="outline"
         size="icon"
-        className="h-8 w-8 border-slate-200"
+        className="h-8 w-8 border-border"
         disabled={saving || value <= 0}
         onClick={() => void persist(value - 1)}
         aria-label="Decrease stock"
@@ -107,7 +107,7 @@ const StockStepper = ({
         }}
         disabled={saving}
         className={cn(
-          "h-8 w-14 border-slate-200 px-1 text-center text-sm font-semibold tabular-nums",
+          "h-8 w-14 border-border px-1 text-center text-sm font-semibold tabular-nums",
           stockTone(value)
         )}
         aria-label="Stock quantity"
@@ -116,7 +116,7 @@ const StockStepper = ({
         type="button"
         variant="outline"
         size="icon"
-        className="h-8 w-8 border-slate-200"
+        className="h-8 w-8 border-border"
         disabled={saving}
         onClick={() => void persist(value + 1)}
         aria-label="Increase stock"

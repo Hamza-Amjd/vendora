@@ -81,7 +81,7 @@ const PaymentsTab = ({ settings, update }: TabProps) => {
               onChange={(e) =>
                 setCheckout({ billingAddressCollection: e.target.value as "auto" | "required" })
               }
-              className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
             >
               <option value="auto">Only when required</option>
               <option value="required">Always collect</option>
@@ -98,7 +98,7 @@ const PaymentsTab = ({ settings, update }: TabProps) => {
               onChange={(e) =>
                 setCheckout({ customerCreation: e.target.value as "if_required" | "always" })
               }
-              className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
             >
               <option value="if_required">Only when required</option>
               <option value="always">Always</option>

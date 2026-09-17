@@ -73,9 +73,9 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 
 const Section = ({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) => (
-  <section className="rounded-xl border border-slate-200 bg-white p-5">
-    <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-    {description ? <p className="mt-0.5 text-xs text-slate-500">{description}</p> : null}
+  <section className="rounded-xl border border-border bg-card p-5">
+    <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+    {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
     <div className="mt-4 space-y-4">{children}</div>
   </section>
 );
@@ -126,7 +126,7 @@ const StoreSettingsClient = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
+      <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading store settings...
       </div>
     );
@@ -174,14 +174,14 @@ const StoreSettingsClient = () => {
 
   return (
     <div className="space-y-5 pb-10">
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-3">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-card px-5 py-3">
         <div>
-          <p className="text-sm font-semibold text-slate-900">{config.slug}</p>
-          <p className="text-xs text-slate-500">
-            Database: <code className="rounded bg-slate-100 px-1">{config.environment === "development" ? config.dev.dbName || `${config.dbName}-dev` : config.dbName}</code>
+          <p className="text-sm font-semibold text-foreground">{config.slug}</p>
+          <p className="text-xs text-muted-foreground">
+            Database: <code className="rounded bg-muted px-1">{config.environment === "development" ? config.dev.dbName || `${config.dbName}-dev` : config.dbName}</code>
           </p>
         </div>
-        <Button onClick={save} disabled={saving} size="sm" className="cursor-pointer bg-slate-900 text-white hover:bg-slate-800 shadow-sm">
+        <Button onClick={save} disabled={saving} size="sm" className="cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Save changes
         </Button>
@@ -418,15 +418,15 @@ const StoreSettingsClient = () => {
                 placeholder="https://example.com, https://www.example.com"
                 onChange={(e) => set({ allowedOrigins: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
               />
-              <p className="text-[11px] text-slate-500">Only these origins may call this store&apos;s API.</p>
+              <p className="text-[11px] text-muted-foreground">Only these origins may call this store&apos;s API.</p>
             </div>
 
             {/* Logo Field with Cloudinary Upload & Preview */}
-            <div className="space-y-2 sm:col-span-2 pt-3 border-t border-slate-100">
+            <div className="space-y-2 sm:col-span-2 pt-3 border-t border-border">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label htmlFor="logo" className="text-sm font-semibold text-slate-800">Store Logo</Label>
-                  <p className="text-[11px] text-slate-500">Appears on invoices, customer receipts, and email headers.</p>
+                  <Label htmlFor="logo" className="text-sm font-semibold text-foreground">Store Logo</Label>
+                  <p className="text-[11px] text-muted-foreground">Appears on invoices, customer receipts, and email headers.</p>
                 </div>
                 <CldUploadWidget
                   uploadPreset={config.cloudinary.uploadPreset || "preset"}
@@ -453,7 +453,7 @@ const StoreSettingsClient = () => {
                       size="sm"
                       disabled={!open}
                       onClick={() => open()}
-                      className="cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs shadow-2xs h-8"
+                      className="cursor-pointer text-xs shadow-2xs h-8"
                     >
                       <UploadCloud className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
                       Upload Logo
@@ -464,7 +464,7 @@ const StoreSettingsClient = () => {
 
               <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center mt-2">
                 {config.branding.logoUrl ? (
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shadow-2xs group">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-muted shadow-2xs group">
                     <Image
                       src={config.branding.logoUrl}
                       alt="Store logo preview"
@@ -505,15 +505,15 @@ const StoreSettingsClient = () => {
                 className={cn(
                   "flex cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 transition-all duration-150 select-none",
                   isChecked
-                    ? "border-blue-200 bg-blue-50/40 shadow-xs"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-primary/40 bg-primary/10 shadow-xs"
+                    : "border-border bg-card hover:border-muted-foreground/40"
                 )}
               >
                 <div className="flex flex-col pr-2">
-                  <span className={cn("text-sm font-medium", isChecked ? "text-slate-900" : "text-slate-700")}>
+                  <span className={cn("text-sm font-medium", isChecked ? "text-foreground" : "text-muted-foreground")}>
                     {FEATURE_LABELS[key] || key}
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-muted-foreground">
                     {isChecked ? "Active on storefront" : "Disabled"}
                   </span>
                 </div>
@@ -540,15 +540,15 @@ const StoreSettingsClient = () => {
                 className={cn(
                   "flex cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 transition-all duration-150 select-none",
                   isChecked
-                    ? "border-blue-200 bg-blue-50/40 shadow-xs"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-primary/40 bg-primary/10 shadow-xs"
+                    : "border-border bg-card hover:border-muted-foreground/40"
                 )}
               >
                 <div className="flex flex-col pr-2">
-                  <span className={cn("text-sm font-medium", isChecked ? "text-slate-900" : "text-slate-700")}>
+                  <span className={cn("text-sm font-medium", isChecked ? "text-foreground" : "text-muted-foreground")}>
                     {label}
                   </span>
-                  <span className="text-[11px] text-slate-400">{hint}</span>
+                  <span className="text-[11px] text-muted-foreground">{hint}</span>
                 </div>
                 <Switch
                   checked={isChecked}
@@ -591,9 +591,9 @@ const StoreSettingsClient = () => {
           <div className="rounded-lg bg-slate-900 p-3 font-mono text-[11px] text-slate-100">
             VITE_API_URL=&lt;this dashboard&apos;s origin&gt;/api/t/{config.slug}
           </div>
-          <p className="text-slate-500">
+          <p className="text-muted-foreground">
             Stripe webhooks for this store should point at{" "}
-            <code className="rounded bg-slate-100 px-1">/api/t/{config.slug}/webhooks</code>.
+            <code className="rounded bg-muted px-1">/api/t/{config.slug}/webhooks</code>.
           </p>
         </div>
       </Section>

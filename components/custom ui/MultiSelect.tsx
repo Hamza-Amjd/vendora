@@ -47,7 +47,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   const selectables = collections.filter((collection) => !selected.includes(collection)); 
 
   return (
-    <Command className="overflow-visible bg-white">
+    <Command className="overflow-visible bg-transparent">
       <div className="flex gap-1 flex-wrap border rounded-md">
         {selected.map((collection) => (
           <Badge key={collection._id}>
@@ -69,7 +69,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
 
       <div className="relative mt-2">
         {open && (
-          <CommandGroup className="absolute w-full z-30 top-0 overflow-auto border rounded-md shadow-md">
+          <CommandGroup className="absolute w-full z-30 top-0 overflow-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md">
             {selectables.map((collection) => (
               <CommandItem
                 key={collection._id}

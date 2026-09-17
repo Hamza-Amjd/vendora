@@ -58,11 +58,11 @@ export function renderProductCard(product: ProductType, region: Region) {
           <div className="min-w-0">
             <Link
               href={`/products/${product._id}`}
-              className="font-semibold text-slate-900 hover:text-green-700"
+              className="font-semibold text-foreground hover:text-primary"
             >
               {product.title}
             </Link>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               {[product.category, product.subcategory].filter(Boolean).join(" / ") || "Uncategorized"}
               {product.type && product.type !== "standard"
                 ? ` · ${PRODUCT_KIND_LABELS[product.type as ProductKind] || product.type}`
@@ -73,7 +73,7 @@ export function renderProductCard(product: ProductType, region: Region) {
           <ProductActions product={product} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="text-sm font-semibold text-foreground">
             {product.price != null ? formatMoney(product.price, region) : "—"}
           </p>
           <StockStepper productId={product._id} stock={product.stock ?? 0} />
@@ -94,7 +94,7 @@ export function getColumns(region: Region): ColumnDef<ProductType>[] {
         <EntityThumbnail src={row.original.media?.[0]} alt={row.original.title} />
         <Link
           href={`/products/${row.original._id}`}
-          className="font-medium text-slate-900 hover:text-green-700"
+          className="font-medium text-foreground hover:text-primary"
         >
           {row.original.title}
         </Link>

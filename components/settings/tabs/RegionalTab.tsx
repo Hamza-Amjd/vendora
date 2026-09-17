@@ -49,7 +49,7 @@ const RegionalTab = ({ settings, update }: TabProps) => {
                 });
                 setCustomMode(false);
               }}
-              className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {CURRENCY_CODES.map((code) => (
                 <option key={code} value={code}>
@@ -75,7 +75,7 @@ const RegionalTab = ({ settings, update }: TabProps) => {
                   setRegion({ locale: e.target.value });
                 }
               }}
-              className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {availableLocales.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -117,19 +117,19 @@ const RegionalTab = ({ settings, update }: TabProps) => {
           </Field>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Preview</p>
+        <div className="rounded-xl border border-border bg-muted p-4">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1">
-            <span className="text-lg font-semibold text-slate-900">
+            <span className="text-lg font-semibold text-foreground">
               {formatMoney(1234.5, region)}
             </span>
-            <span className="text-sm text-slate-600">{formatMoney(9.99, region)}</span>
-            <span className="text-sm text-slate-600">
+            <span className="text-sm text-muted-foreground">{formatMoney(9.99, region)}</span>
+            <span className="text-sm text-muted-foreground">
               {formatStoreDate(new Date(), region.locale)}
             </span>
           </div>
           {meta.decimals === 0 ? (
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {region.currency} has no minor units — amounts are whole numbers.
             </p>
           ) : null}

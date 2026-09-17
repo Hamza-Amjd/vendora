@@ -133,8 +133,8 @@ export function OrderDataTable<TData, TValue>({
 
   if (data.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-200 py-12 text-center">
-        <p className="mb-2 text-slate-500">No orders yet.</p>
+      <div className="rounded-xl border border-dashed border-border py-12 text-center">
+        <p className="mb-2 text-muted-foreground">No orders yet.</p>
         {onRefresh && (
           <Button variant="outline" size="sm" onClick={onRefresh}>
             Refresh
@@ -158,14 +158,14 @@ export function OrderDataTable<TData, TValue>({
             placeholder="Search Order ID, Name, Email, Phone..."
             value={globalFilter}
             onChange={(event) => setGlobalFilter(event.target.value)}
-            className="h-10 w-full max-w-sm border-slate-200"
+            className="h-10 w-full max-w-sm"
           />
           <div className="flex flex-wrap gap-2">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-[140px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
-              <SelectContent className="bg-white text-small-regular">
+              <SelectContent className="text-small-regular">
                 <SelectItem value="All">All Statuses</SelectItem>
                 <SelectItem value="Paid">Paid</SelectItem>
                 <SelectItem value="Pending">Pending</SelectItem>
@@ -180,7 +180,7 @@ export function OrderDataTable<TData, TValue>({
               <SelectTrigger className="w-[140px]">
                 <SelectValue placeholder="Date Range" />
               </SelectTrigger>
-              <SelectContent className="bg-white text-small-regular">
+              <SelectContent className="text-small-regular">
                 <SelectItem value="All Time">All Time</SelectItem>
                 <SelectItem value="Today">Today</SelectItem>
                 <SelectItem value="Last 7 Days">Last 7 Days</SelectItem>

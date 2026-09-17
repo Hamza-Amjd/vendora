@@ -23,6 +23,9 @@ export const leadSchema = new mongoose.Schema({
     },
 });
 
+leadSchema.index({ type: 1, status: 1 });
+leadSchema.index({ createdAt: -1 });
+
 const Lead = mongoose.models.Lead || mongoose.model("Lead", leadSchema);
 
 export default Lead;

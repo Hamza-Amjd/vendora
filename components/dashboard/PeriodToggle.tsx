@@ -2,13 +2,14 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import type { DashboardPeriod } from "@/lib/actions/dashboard";
+import type { DashboardPeriod } from "@/lib/analytics/range";
 import { cn } from "@/lib/utils";
 
 const PERIODS: { value: DashboardPeriod; label: string }[] = [
   { value: "7", label: "7d" },
   { value: "30", label: "30d" },
   { value: "90", label: "90d" },
+  { value: "365", label: "1y" },
 ];
 
 export default function PeriodToggle({ value }: { value: DashboardPeriod }) {
@@ -25,7 +26,7 @@ export default function PeriodToggle({ value }: { value: DashboardPeriod }) {
   };
 
   return (
-    <div className="inline-flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label="Date range">
+    <div className="inline-flex rounded-lg border border-border p-0.5" role="group" aria-label="Date range">
       {PERIODS.map((period) => (
         <button
           key={period.value}
@@ -34,8 +35,8 @@ export default function PeriodToggle({ value }: { value: DashboardPeriod }) {
           className={cn(
             "h-8 rounded-md px-3 text-sm font-medium transition-colors",
             value === period.value
-              ? "bg-[#EFFFEF] text-green-700"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              ? "bg-accent text-accent-foreground"
+              : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
           )}
           aria-pressed={value === period.value}
         >

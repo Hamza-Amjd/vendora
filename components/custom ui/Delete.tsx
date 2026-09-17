@@ -50,7 +50,7 @@ const Delete: React.FC<DeleteProps> = ({ item, id, compact }) => {
         {compact ? (
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-red-600 hover:bg-red-50"
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10"
           >
             <Trash className="h-4 w-4" />
             Delete
@@ -61,7 +61,7 @@ const Delete: React.FC<DeleteProps> = ({ item, id, compact }) => {
           </Button>
         )}
       </AlertDialogTrigger>
-      <AlertDialogContent className="bg-white text-grey-1">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-red-1">Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>

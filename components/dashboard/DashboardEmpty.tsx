@@ -14,11 +14,11 @@ export default function DashboardEmpty({ message, action, className }: Dashboard
   return (
     <div
       className={cn(
-        "rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center",
+        "rounded-xl border border-dashed border-border px-4 py-10 text-center",
         className
       )}
     >
-      <p className="text-sm text-slate-500">{message}</p>
+      <p className="text-sm text-muted-foreground">{message}</p>
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );

@@ -29,11 +29,11 @@ export function renderOrderCard(order: OrderColumnType, region: Region) {
     <Link href={`/orders/${order._id}`} className="block space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-semibold text-slate-900">#{order._id.slice(-6).toUpperCase()}</p>
-          <p className="text-sm text-slate-700">{order.customer}</p>
-          <p className="text-xs text-slate-500">{order.email}</p>
+          <p className="font-semibold text-foreground">#{order._id.slice(-6).toUpperCase()}</p>
+          <p className="text-sm text-foreground">{order.customer}</p>
+          <p className="text-xs text-muted-foreground">{order.email}</p>
         </div>
-        <p className="font-semibold text-slate-900">{formatMoney(Number(order.totalAmount), region)}</p>
+        <p className="font-semibold text-foreground">{formatMoney(Number(order.totalAmount), region)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${paymentStyles[order.paymentStatus] ?? "bg-gray-400 text-white"}`}>
@@ -42,7 +42,7 @@ export function renderOrderCard(order: OrderColumnType, region: Region) {
         <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${fulfillmentStyles[fulfillment] ?? "bg-gray-400 text-white"}`}>
           {fulfillment}
         </span>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-muted-foreground">
           {order.originalCreatedAt
             ? dateTime(new Date(order.originalCreatedAt).toISOString(), region)
             : order.createdAt}
