@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 
 import type { SessionPayload } from "./admin-auth";
 import { ALL_TENANTS, platformModels } from "./platform/models";
+import { sendPushToTenant } from "./push";
+import { publishNotificationEvent } from "./pusher/server";
 import { STORE_COOKIE } from "./tenant-context";
 
 export type NotificationType = "order.created" | "wholesale.created" | "wholesale.status_changed";
@@ -28,10 +30,14 @@ export type CreateNotificationInput = {
  * existing email-trigger calls it sits beside.
  */
 export async function createNotification(input: CreateNotificationInput): Promise<void> {
+  const tenantSlug = input.tenantSlug.toLowerCase().trim();
+  let createdId: string | null = null;
+  let createdAt = new Date();
+
   try {
     const { Notification } = await platformModels();
-    await Notification.create({
-      tenantSlug: input.tenantSlug.toLowerCase().trim(),
+    const doc = await Notification.create({
+      tenantSlug,
       type: input.type,
       title: input.title,
       message: input.message,
@@ -41,9 +47,30 @@ export async function createNotification(input: CreateNotificationInput): Promis
       data: input.data ?? {},
       readBy: input.readByUserId ? [{ user: input.readByUserId, readAt: new Date() }] : [],
     });
+    createdId = String(doc._id);
+    createdAt = doc.createdAt;
   } catch (err) {
-    console.error(`[notifications] Failed to create "${input.type}" notification for ${input.tenantSlug}:`, err);
+    console.error(`[notifications] Failed to create "${input.type}" notification for ${tenantSlug}:`, err);
+    return;
   }
+
+  // Realtime: tell any open dashboard tab immediately. Awaited (it's one
+  // fast HTTP call) but never throws into this function's caller.
+  await publishNotificationEvent(tenantSlug, {
+    id: createdId,
+    type: input.type,
+    title: input.title,
+    message: input.message,
+    link: input.link,
+    createdAt: createdAt.toISOString(),
+    read: false,
+  });
+
+  // Device push: fire-and-forget. Sending to N subscriptions is a loop of
+  // external calls and must never add latency to the caller's request.
+  sendPushToTenant(tenantSlug, { title: input.title, message: input.message, link: input.link }).catch(
+    (err) => console.error(`[notifications] Push fan-out failed for ${tenantSlug}:`, err)
+  );
 }
 
 /**
