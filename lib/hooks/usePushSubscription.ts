@@ -7,7 +7,11 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const rawData = atob(base64);
-  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+  const output = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) {
+    output[i] = rawData.charCodeAt(i);
+  }
+  return output;
 }
 
 const SW_PATH = "/notification-sw.js";
@@ -51,7 +55,10 @@ export function usePushSubscription() {
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
+        // The PushManager type in this TS/DOM lib version expects
+        // Uint8Array<ArrayBuffer> specifically; ours is functionally
+        // identical but structurally ArrayBufferLike at the type level.
+        applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
       });
 
       const res = await fetch("/api/notifications/push-subscribe", {
