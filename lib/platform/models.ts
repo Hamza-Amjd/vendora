@@ -154,9 +154,34 @@ const notificationSchema = new mongoose.Schema({
 
 notificationSchema.index({ tenantSlug: 1, createdAt: -1 });
 
+const pushSubscriptionSchema = new mongoose.Schema({
+  // Same scope guard as Notification - PushSubscription lives in the
+  // platform DB because it references AdminUser, which is platform-only.
+  tenantSlug: { type: String, required: true, lowercase: true, trim: true, index: true },
+  adminUserId: { type: mongoose.Schema.Types.ObjectId, ref: "AdminUser", required: true },
+
+  // The browser's push endpoint URL - unique per browser/device, so
+  // resubscribing from the same one upserts instead of duplicating.
+  endpoint: { type: String, required: true, unique: true },
+  keys: {
+    p256dh: { type: String, required: true },
+    auth: { type: String, required: true },
+  },
+
+  // Informational only - shown in a future "manage devices" list.
+  userAgent: { type: String, default: "" },
+
+  createdAt: { type: Date, default: Date.now },
+});
+
+pushSubscriptionSchema.index({ tenantSlug: 1 });
+
 export type TenantDoc = mongoose.InferSchemaType<typeof tenantSchema> & { _id: mongoose.Types.ObjectId };
 export type AdminUserDoc = mongoose.InferSchemaType<typeof adminUserSchema> & { _id: mongoose.Types.ObjectId };
 export type NotificationDoc = mongoose.InferSchemaType<typeof notificationSchema> & {
+  _id: mongoose.Types.ObjectId;
+};
+export type PushSubscriptionDoc = mongoose.InferSchemaType<typeof pushSubscriptionSchema> & {
   _id: mongoose.Types.ObjectId;
 };
 
@@ -169,5 +194,7 @@ export async function platformModels() {
     AdminUser: db.models.AdminUser || db.model("AdminUser", adminUserSchema),
     LoginAttempt: db.models.LoginAttempt || db.model("LoginAttempt", loginAttemptSchema),
     Notification: db.models.Notification || db.model("Notification", notificationSchema),
+    PushSubscription:
+      db.models.PushSubscription || db.model("PushSubscription", pushSubscriptionSchema),
   };
 }
