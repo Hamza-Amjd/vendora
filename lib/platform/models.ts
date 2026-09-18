@@ -174,8 +174,6 @@ const pushSubscriptionSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-pushSubscriptionSchema.index({ tenantSlug: 1 });
-
 export type TenantDoc = mongoose.InferSchemaType<typeof tenantSchema> & { _id: mongoose.Types.ObjectId };
 export type AdminUserDoc = mongoose.InferSchemaType<typeof adminUserSchema> & { _id: mongoose.Types.ObjectId };
 export type NotificationDoc = mongoose.InferSchemaType<typeof notificationSchema> & {
