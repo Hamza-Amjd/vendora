@@ -111,8 +111,54 @@ const loginAttemptSchema = new mongoose.Schema({
   expiresAt: { type: Date, default: () => new Date(Date.now() + 60 * 60 * 1000), expires: 0 },
 });
 
+const notificationSchema = new mongoose.Schema({
+  // Sole multi-tenancy guard - Notification lives in the shared platform DB
+  // (not a per-tenant one) because AdminUser, whose _id it references for
+  // read tracking, only exists here.
+  tenantSlug: { type: String, required: true, lowercase: true, trim: true, index: true },
+
+  type: {
+    type: String,
+    required: true,
+    enum: ["order.created", "wholesale.created", "wholesale.status_changed"],
+  },
+
+  title: { type: String, required: true },
+  message: { type: String, required: true },
+  // Dashboard-relative path, e.g. `/orders/<id>`.
+  link: { type: String, required: true },
+
+  // The tenant-DB document this refers to. Plain strings, not ObjectId
+  // refs - Order/WholesaleRequest live in a different Mongoose connection
+  // per tenant, so populate() across connections must never be attempted.
+  relatedId: { type: String, required: true },
+  relatedType: { type: String, required: true, enum: ["order", "wholesaleRequest"] },
+
+  // Small structured payload for rendering without a follow-up fetch.
+  data: { type: mongoose.Schema.Types.Mixed, default: {} },
+
+  // Per-user read state. AdminUser lives in this same platform DB, so this
+  // ref is safe to populate (unlike relatedId above).
+  readBy: {
+    type: [
+      {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "AdminUser", required: true },
+        readAt: { type: Date, default: Date.now },
+      },
+    ],
+    default: [],
+  },
+
+  createdAt: { type: Date, default: Date.now },
+});
+
+notificationSchema.index({ tenantSlug: 1, createdAt: -1 });
+
 export type TenantDoc = mongoose.InferSchemaType<typeof tenantSchema> & { _id: mongoose.Types.ObjectId };
 export type AdminUserDoc = mongoose.InferSchemaType<typeof adminUserSchema> & { _id: mongoose.Types.ObjectId };
+export type NotificationDoc = mongoose.InferSchemaType<typeof notificationSchema> & {
+  _id: mongoose.Types.ObjectId;
+};
 
 /** Models bound to the control-plane database. */
 export async function platformModels() {
@@ -122,5 +168,6 @@ export async function platformModels() {
     Tenant: db.models.Tenant || db.model("Tenant", tenantSchema),
     AdminUser: db.models.AdminUser || db.model("AdminUser", adminUserSchema),
     LoginAttempt: db.models.LoginAttempt || db.model("LoginAttempt", loginAttemptSchema),
+    Notification: db.models.Notification || db.model("Notification", notificationSchema),
   };
 }

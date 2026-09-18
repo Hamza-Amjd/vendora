@@ -306,6 +306,7 @@ export const POST = async (req: NextRequest) => {
         console.log("Attempting to send order emails...");
         const { getOrderConfirmationTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
         const { sendMail } = await import("@/lib/mailer");
+        const { createNotification } = await import("@/lib/notifications");
 
         // To Customer
         if (customerInfo.email) {
@@ -324,6 +325,21 @@ export const POST = async (req: NextRequest) => {
           );
         }
         console.log("Order emails sent successfully");
+
+        await createNotification({
+          tenantSlug: ctx.tenant.slug,
+          type: "order.created",
+          title: "New order received",
+          message: `Order #${newOrder._id.toString().slice(-6).toUpperCase()} — ${region.currency} ${newOrder.totalAmount}`,
+          link: `/orders/${newOrder._id}`,
+          relatedId: String(newOrder._id),
+          relatedType: "order",
+          data: {
+            orderNumber: newOrder._id.toString().slice(-6).toUpperCase(),
+            amount: newOrder.totalAmount,
+            customerEmail: customerInfo.email,
+          },
+        });
       } catch (emailErr) {
         console.error("Failed to send order emails:", emailErr);
       }

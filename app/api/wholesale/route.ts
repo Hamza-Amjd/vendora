@@ -5,6 +5,7 @@ import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { sendMail } from "@/lib/mailer";
 import { getTenantSecrets } from "@/lib/platform/tenants";
 import { getWholesaleConfirmationTemplate } from "@/lib/email-templates";
+import { createNotification } from "@/lib/notifications";
 
 export async function POST(req: NextRequest) {
   try {
@@ -72,6 +73,17 @@ export async function POST(req: NextRequest) {
         console.error("Failed to send admin email:", err);
       });
     }
+
+    createNotification({
+      tenantSlug: ctx.tenant.slug,
+      type: "wholesale.created",
+      title: "New wholesale request",
+      message: `${body.contactName || body.email} submitted a wholesale request`,
+      link: `/wholesale/${wholesaleRequest._id}`,
+      relatedId: String(wholesaleRequest._id),
+      relatedType: "wholesaleRequest",
+      data: { contactName: body.contactName, email: body.email },
+    }).catch((err) => console.error("Failed to create wholesale notification:", err));
 
     // Send confirmation to user (branded template)
     if (body.email) {

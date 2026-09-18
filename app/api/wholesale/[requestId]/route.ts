@@ -4,6 +4,7 @@ import { getStoreConfig } from "@/lib/store-config";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { getWholesaleStatusUpdateTemplate } from "@/lib/email-templates";
 import { sendMail } from "@/lib/mailer";
+import { createNotification, resolveNotificationScope } from "@/lib/notifications";
 
 export async function GET(req: NextRequest, props: { params: Promise<{ requestId: string }> }) {
   const params = await props.params;
@@ -87,25 +88,42 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ requestId
       );
     }
 
-    // Send status update email when status changed to reviewed/approved/rejected/completed
-    if (
-      newStatus &&
-      newStatus !== oldStatus &&
-      STATUS_EMAIL_TRIGGERS.includes(newStatus) &&
-      wholesaleRequest.email
-    ) {
+    // Status changed to reviewed/approved/rejected/completed: email the
+    // customer (if we have an address on file) and notify the tenant's admins.
+    if (newStatus && newStatus !== oldStatus && STATUS_EMAIL_TRIGGERS.includes(newStatus)) {
+      if (wholesaleRequest.email) {
+        try {
+          const subject = `Wholesale request ${newStatus} – #${wholesaleRequest._id.toString().slice(-6).toUpperCase()}`;
+          const { region } = await getStoreConfig(ctx);
+          const html = getWholesaleStatusUpdateTemplate(
+            wholesaleRequest,
+            newStatus,
+            body.adminNotes,
+            region
+          );
+          await sendMail(ctx.tenant, wholesaleRequest.email, subject, html);
+        } catch (emailErr) {
+          console.error("Failed to send wholesale status update email:", emailErr);
+        }
+      }
+
       try {
-        const subject = `Wholesale request ${newStatus} – #${wholesaleRequest._id.toString().slice(-6).toUpperCase()}`;
-        const { region } = await getStoreConfig(ctx);
-        const html = getWholesaleStatusUpdateTemplate(
-          wholesaleRequest,
-          newStatus,
-          body.adminNotes,
-          region
-        );
-        await sendMail(ctx.tenant, wholesaleRequest.email, subject, html);
-      } catch (emailErr) {
-        console.error("Failed to send wholesale status update email:", emailErr);
+        const scope = await resolveNotificationScope(req, auth.session);
+        await createNotification({
+          tenantSlug: ctx.tenant.slug,
+          type: "wholesale.status_changed",
+          title: `Wholesale request ${newStatus}`,
+          message: `${wholesaleRequest.contactName}'s request was marked ${newStatus}`,
+          link: `/wholesale/${wholesaleRequest._id}`,
+          relatedId: String(wholesaleRequest._id),
+          relatedType: "wholesaleRequest",
+          data: { contactName: wholesaleRequest.contactName, status: newStatus },
+          // Pre-mark read for the admin who made the change - they don't
+          // need an unread badge for their own action.
+          readByUserId: scope?.adminUserId,
+        });
+      } catch (notifyErr) {
+        console.error("Failed to create wholesale status notification:", notifyErr);
       }
     }
 

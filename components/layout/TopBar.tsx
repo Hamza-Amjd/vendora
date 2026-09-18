@@ -10,6 +10,7 @@ import clsx from "clsx";
 import { Button } from "@/components/ui/button";
 import EnvironmentBadge from "./EnvironmentBadge";
 import NavPanel from "./NavPanel";
+import NotificationBell from "./NotificationBell";
 
 type TopBarProps = {
   storeName?: string;
@@ -79,7 +80,10 @@ const TopBar = ({
           </span>
         </Link>
 
-        <EnvironmentBadge environment={environment} />
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <EnvironmentBadge environment={environment} />
+        </div>
       </div>
 
       <div

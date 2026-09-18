@@ -79,6 +79,7 @@ export const POST = async (req: NextRequest) => {
             const { getManualOrderPlacedTemplate, getAdminOrderAlertTemplate } = await import("@/lib/email-templates");
             const { region } = await getStoreConfig(ctx);
             const { sendMail } = await import("@/lib/mailer");
+            const { createNotification } = await import("@/lib/notifications");
 
             if (customerInfo.email) {
                 await sendMail(ctx.tenant, customerInfo.email,
@@ -94,6 +95,22 @@ export const POST = async (req: NextRequest) => {
                     getAdminOrderAlertTemplate(newOrder, customerInfo, region)
                 );
             }
+
+            await createNotification({
+                tenantSlug: ctx.tenant.slug,
+                type: "order.created",
+                title: "New order received",
+                message: `Manual order #${newOrder._id.toString().slice(-6).toUpperCase()} — awaiting payment`,
+                link: `/orders/${newOrder._id}`,
+                relatedId: String(newOrder._id),
+                relatedType: "order",
+                data: {
+                    orderNumber: newOrder._id.toString().slice(-6).toUpperCase(),
+                    amount: totalAmount,
+                    customerEmail: customerInfo.email,
+                    channel: "manual",
+                },
+            });
         } catch (emailErr) {
             console.error("Failed to send manual order emails:", emailErr);
         }

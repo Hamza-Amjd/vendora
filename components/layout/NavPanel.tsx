@@ -9,6 +9,7 @@ import clsx from "clsx";
 import { navSections, superadminNavSection } from "@/lib/constants";
 import { useLogout } from "@/lib/hooks/useLogout";
 import EnvironmentBadge from "./EnvironmentBadge";
+import NotificationBell from "./NotificationBell";
 import StoreSwitcher from "./StoreSwitcher";
 import ThemeToggle from "./ThemeToggle";
 
@@ -136,6 +137,7 @@ const NavPanel = ({
           <LogOut className="h-4 w-4" />
           <span>{loading ? "Logging out..." : "Logout"}</span>
         </button>
+        <NotificationBell />
         <ThemeToggle className="shrink-0 text-muted-foreground" />
       </div>
     </div>
