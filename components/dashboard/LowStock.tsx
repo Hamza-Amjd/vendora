@@ -11,14 +11,14 @@ interface LowStockProps {
 
 export default function LowStock({ products }: LowStockProps) {
   return (
-    <Card className="rounded-2xl border-border shadow-sm shadow-foreground/[0.02]">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-5 sm:pb-2">
+    <Card className="flex h-full flex-col rounded-2xl border-border shadow-sm shadow-foreground/[0.02]">
+      <CardHeader className="flex shrink-0 flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-5 sm:pb-2">
         <CardTitle className="text-base font-semibold text-foreground">Low stock</CardTitle>
         <Link href="/products" className="text-sm font-medium text-primary hover:underline">
           View products
         </Link>
       </CardHeader>
-      <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
+      <CardContent className="min-h-0 flex-1 overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-3">
         {products.length === 0 ? (
           <DashboardEmpty
             message="All products in stock."

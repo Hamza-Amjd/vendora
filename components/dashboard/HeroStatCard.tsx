@@ -1,11 +1,8 @@
 import Link from "next/link";
 
 import DonutRing, { type DonutSegment } from "@/components/charts/DonutRing";
-import type { OrderStatusBreakdown, TopProductItem } from "@/lib/analytics/types";
-import { cn } from "@/lib/utils";
+import type { OrderStatusBreakdown } from "@/lib/analytics/types";
 
-// Fixed status -> chart-slot mapping (identity, never rank) so a status
-// always reads the same color regardless of which statuses are non-zero.
 const STATUS_COLOR: Record<string, string> = {
   Delivered: "var(--chart-3)",
   Processing: "var(--chart-1)",
@@ -19,42 +16,22 @@ interface HeroStatCardProps {
   periodLabel: string;
   totalOrders: number;
   statusBreakdown: OrderStatusBreakdown[];
-  topProducts: TopProductItem[];
-  formatMoney: (n: number) => string;
 }
 
-/** The one dark "hero" module per screen: a status ring plus a ranked
- * product list, echoing the reference dashboard's "Total sale by unit" +
- * "Top stores" pairing. Reserved for this single card - every other
- * surface stays on the neutral --card token.
- *
- * The ring+legend section is a `flex-1` that centers its content, rather
- * than a fixed-height block above a `mt-auto`-pushed product list - on a
- * tall card (this one is height-matched to the KPI+chart column beside it)
- * a fixed layout leaves a large dead gap between the legend and "Top
- * products". Centering the middle section closes that gap regardless of
- * how tall the card ends up being.
- *
- * The card tracks the theme (white in light mode, dark in dark mode) via
- * the --hero token, same as every other card - only the brand-blue glow
- * accent and slightly stronger elevation make it "the" card on the screen. */
+/** Order-status ring with a fulfillment breakdown list. */
 export default function HeroStatCard({
   periodLabel,
   totalOrders,
   statusBreakdown,
-  topProducts,
-  formatMoney,
 }: HeroStatCardProps) {
   const segments: DonutSegment[] = statusBreakdown
     .filter((s) => s.count > 0)
     .map((s) => ({ name: s.status, value: s.count, color: STATUS_COLOR[s.status] ?? "var(--chart-6)" }));
 
+  const total = statusBreakdown.reduce((sum, s) => sum + s.count, 0);
+
   return (
     <div className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-hero-border bg-hero p-5 text-hero-foreground shadow-lg shadow-foreground/10">
-      {/* A single soft brand-blue glow, reserved for this one hero surface -
-          ties the card to the app's primary hue instead of reading as a
-          generic black box. Fixed + pointer-events-none, never on a
-          scrolling area, per the usual blur/glow performance guardrails. */}
       <div
         aria-hidden
         className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full opacity-[0.08] blur-3xl dark:opacity-20"
@@ -68,53 +45,48 @@ export default function HeroStatCard({
         </span>
       </div>
 
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-4 py-6">
+      <div className="relative flex flex-col items-center gap-3 py-4">
         <DonutRing
           data={segments}
           centerLabel="orders"
           centerValue={totalOrders.toLocaleString()}
-          size={200}
+          size={160}
         />
-
-        {segments.length > 0 ? (
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-            {segments.map((s) => (
-              <div key={s.name} className="flex items-center gap-1.5 text-xs text-hero-foreground/70">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-                {s.name}
-                <span className="text-hero-foreground/40">{s.value}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-center text-xs text-hero-foreground/50">
-            No orders placed yet in this period.
-          </p>
-        )}
       </div>
 
-      <div className="relative space-y-1 border-t border-hero-border pt-4">
+      <div className="relative space-y-1 border-t border-hero-border pt-3">
         <div className="mb-2 flex items-center justify-between">
-          <h4 className="text-sm font-medium text-hero-foreground/80">Top products</h4>
-          <Link href="/products" className="text-xs font-medium text-hero-foreground/60 hover:text-hero-foreground">
-            View all
+          <h4 className="text-sm font-medium text-hero-foreground/80">Fulfillment</h4>
+          <Link href="/orders" className="text-xs font-medium text-hero-foreground/60 hover:text-hero-foreground">
+            View orders
           </Link>
         </div>
-        {topProducts.length === 0 ? (
-          <p className="py-2 text-xs text-hero-foreground/50">No sales in this period.</p>
+        {total === 0 ? (
+          <p className="py-2 text-xs text-hero-foreground/50">No orders placed yet in this period.</p>
         ) : (
-          topProducts.slice(0, 5).map((p, i) => (
-            <div
-              key={`${p.productId ?? p.title}-${i}`}
-              className={cn(
-                "flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-sm",
-                i === 0 && "bg-hero-muted"
-              )}
-            >
-              <span className="min-w-0 truncate text-hero-foreground/90">{p.title}</span>
-              <span className="shrink-0 tabular-nums text-hero-foreground/60">{formatMoney(p.revenue)}</span>
-            </div>
-          ))
+          statusBreakdown
+            .filter((s) => s.count > 0)
+            .map((s) => {
+            const pct = total > 0 ? Math.round((s.count / total) * 100) : 0;
+            return (
+              <div
+                key={s.status}
+                className="flex items-center justify-between gap-3 rounded-xl px-2.5 py-1.5 text-sm"
+              >
+                <span className="flex min-w-0 items-center gap-1.5 text-hero-foreground/80">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: STATUS_COLOR[s.status] ?? "var(--chart-6)" }}
+                  />
+                  {s.status}
+                </span>
+                <span className="shrink-0 tabular-nums text-hero-foreground/50">
+                  {s.count}
+                  <span className="ml-2 text-hero-foreground/35">{pct}%</span>
+                </span>
+              </div>
+            );
+          })
         )}
       </div>
     </div>

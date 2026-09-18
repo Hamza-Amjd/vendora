@@ -129,90 +129,83 @@ export default async function Home({
         </div>
       }
     >
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 xl:items-stretch xl:gap-6">
-        <div className="space-y-4 xl:col-span-2 xl:space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
-            <KpiCard
-              title="Revenue"
-              value={formatCad(kpis.revenue)}
-              icon={<CircleDollarSign className="h-4 w-4" />}
-              hint={<TrendHint percent={kpis.revenueChangePercent} up={revUp} />}
-            />
-            <KpiCard
-              title="Orders"
-              value={kpis.orders}
-              icon={<ShoppingBag className="h-4 w-4" />}
-              hint={<TrendHint percent={kpis.ordersChangePercent} up={ordUp} />}
-            />
-            <KpiCard
-              title="AOV"
-              value={formatCad(kpis.aov)}
-              icon={<Receipt className="h-4 w-4" />}
-              hint={<span className="text-muted-foreground">Avg. order value</span>}
-            />
-            <KpiCard
-              title="Units sold"
-              value={kpis.units.toLocaleString()}
-              icon={<Package className="h-4 w-4" />}
-              hint={<span className="text-muted-foreground">This period</span>}
-            />
-            <KpiCard
-              title="New customers"
-              value={kpis.newCustomers}
-              icon={<UserRound className="h-4 w-4" />}
-              hint={<span className="text-muted-foreground">{kpis.totalCustomers} all-time</span>}
-            />
-            <KpiCard
-              title="Pending wholesale"
-              value={kpis.wholesalePending}
-              icon={
-                <Clock className={kpis.wholesalePending > 0 ? "h-4 w-4 text-warning" : "h-4 w-4"} />
-              }
-              href={kpis.wholesalePending > 0 ? "/wholesale" : undefined}
-              hint={
-                <span className="text-muted-foreground">
-                  {kpis.wholesalePending > 0 ? "View requests" : "No pending requests"}
-                </span>
-              }
-              className={kpis.wholesalePending > 0 ? "border-warning/30 bg-warning/5" : undefined}
-              valueClassName={kpis.wholesalePending > 0 ? "text-warning" : undefined}
-              iconClassName={kpis.wholesalePending > 0 ? "border-warning/30 bg-warning/10 text-warning" : undefined}
-            />
-          </div>
-
-          <Card className="rounded-2xl border-border shadow-sm shadow-foreground/[0.02]">
-            <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
-              <CardTitle className="text-base font-semibold text-foreground">Revenue over time</CardTitle>
-              <p className="text-sm text-muted-foreground">Paid orders · {PERIOD_LABEL[period]}</p>
-            </CardHeader>
-            <CardContent className="p-4 pt-2 sm:p-5 sm:pt-2">
-              <AreaTrend
-                data={trendData}
-                valueLabel="Revenue"
-                secondaryLabel="Orders"
-                format="money"
-                emptyMessage="No paid orders in this period yet."
-              />
-            </CardContent>
-          </Card>
-
-          <TopProducts products={summary.topProducts} />
-        </div>
-
-        <div className="xl:col-span-1">
-          <HeroStatCard
-            periodLabel={PERIOD_LABEL[period]}
-            totalOrders={kpis.orders}
-            statusBreakdown={summary.orderStatusBreakdown}
-            topProducts={summary.topProducts}
-            formatMoney={formatCad}
-          />
-        </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
+        <KpiCard
+          title="Revenue"
+          value={formatCad(kpis.revenue)}
+          icon={<CircleDollarSign className="h-4 w-4" />}
+          hint={<TrendHint percent={kpis.revenueChangePercent} up={revUp} />}
+        />
+        <KpiCard
+          title="Orders"
+          value={kpis.orders}
+          icon={<ShoppingBag className="h-4 w-4" />}
+          hint={<TrendHint percent={kpis.ordersChangePercent} up={ordUp} />}
+        />
+        <KpiCard
+          title="AOV"
+          value={formatCad(kpis.aov)}
+          icon={<Receipt className="h-4 w-4" />}
+          hint={<span className="text-muted-foreground">Avg. order value</span>}
+        />
+        <KpiCard
+          title="Units sold"
+          value={kpis.units.toLocaleString()}
+          icon={<Package className="h-4 w-4" />}
+          hint={<span className="text-muted-foreground">This period</span>}
+        />
+        <KpiCard
+          title="New customers"
+          value={kpis.newCustomers}
+          icon={<UserRound className="h-4 w-4" />}
+          hint={<span className="text-muted-foreground">{kpis.totalCustomers} all-time</span>}
+        />
+        <KpiCard
+          title="Pending wholesale"
+          value={kpis.wholesalePending}
+          icon={
+            <Clock className={kpis.wholesalePending > 0 ? "h-4 w-4 text-warning" : "h-4 w-4"} />
+          }
+          href={kpis.wholesalePending > 0 ? "/wholesale" : undefined}
+          hint={
+            <span className="text-muted-foreground">
+              {kpis.wholesalePending > 0 ? "View requests" : "No pending requests"}
+            </span>
+          }
+          className={kpis.wholesalePending > 0 ? "border-warning/30 bg-warning/5" : undefined}
+          valueClassName={kpis.wholesalePending > 0 ? "text-warning" : undefined}
+          iconClassName={kpis.wholesalePending > 0 ? "border-warning/30 bg-warning/10 text-warning" : undefined}
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-6">
-        <RecentOrders orders={summary.recentOrders} />
-        <LowStock products={summary.lowStockProducts} />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 xl:items-stretch xl:gap-6">
+        <Card className="flex h-full flex-col rounded-2xl border-border shadow-sm shadow-foreground/[0.02] xl:col-span-2">
+          <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
+            <CardTitle className="text-base font-semibold text-foreground">Revenue over time</CardTitle>
+            <p className="text-sm text-muted-foreground">Paid orders · {PERIOD_LABEL[period]}</p>
+          </CardHeader>
+          <CardContent className="p-4 pt-2 sm:p-5 sm:pt-2">
+            <AreaTrend
+              data={trendData}
+              valueLabel="Revenue"
+              secondaryLabel="Orders"
+              format="money"
+              emptyMessage="No paid orders in this period yet."
+            />
+          </CardContent>
+        </Card>
+
+        <HeroStatCard
+          periodLabel={PERIOD_LABEL[period]}
+          totalOrders={kpis.orders}
+          statusBreakdown={summary.orderStatusBreakdown}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 xl:items-stretch xl:gap-6">
+        <TopProducts products={summary.topProducts.slice(0, 5)} />
+        <RecentOrders orders={summary.recentOrders.slice(0, 5)} />
+        <LowStock products={summary.lowStockProducts.slice(0, 5)} />
       </div>
     </DashboardPageFrame>
   );
