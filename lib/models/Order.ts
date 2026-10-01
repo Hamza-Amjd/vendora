@@ -114,18 +114,21 @@ export const orderSchema = new mongoose.Schema({
   // below stay small and a legacy order's shape is untouched.
   appliedCampaigns: {
     type: [
-      {
-        campaign: { type: mongoose.Schema.Types.ObjectId, ref: "Campaign" },
-        // Set instead of `campaign` for the synthetic free-shipping-threshold
-        // campaign, which has no Campaign document — see
-        // lib/campaigns/compile.ts builtinThresholdCampaign.
-        builtin: String,
-        title: String,
-        type: String,
-        code: String,
-        amount: Number,
-        shippingDiscount: Number,
-      },
+      new mongoose.Schema(
+        {
+          campaign: { type: mongoose.Schema.Types.ObjectId, ref: "Campaign" },
+          // Set instead of `campaign` for the synthetic free-shipping-threshold
+          // campaign, which has no Campaign document — see
+          // lib/campaigns/compile.ts builtinThresholdCampaign.
+          builtin: String,
+          title: String,
+          type: { type: String },
+          code: String,
+          amount: Number,
+          shippingDiscount: Number,
+        },
+        { _id: false }
+      ),
     ],
     default: undefined,
   },
