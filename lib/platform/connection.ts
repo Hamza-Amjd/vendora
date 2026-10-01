@@ -14,7 +14,7 @@ import { isDevelopment } from "./env";
  */
 const LEGACY_DB_NAME =
   process.env.LEGACY_DB_NAME ||
-  (isDevelopment() ? "khati-ghee-admin-dev" : "khati-ghee-admin");
+  (isDevelopment() ? "trulydidas-dev" : "trulydidas");
 
 let pending: Promise<typeof mongoose> | null = null;
 

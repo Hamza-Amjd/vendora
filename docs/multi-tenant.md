@@ -20,7 +20,7 @@ never by a dropdown, and by the *URL path* for storefront API calls.
 ## Databases
 
 Each store keeps the database it already has. Names are inconsistent
-(`khati-ghee-admin`, `buyzaar_Admin`, `marwas-collection`), so the mapping is an
+(`trulydidas`, `buyzaar_Admin`, `marwas-collection`), so the mapping is an
 explicit `dbName` field on the tenant, never derived from the slug.
 
 `useDb()` shares the single connection pool - it does not open a connection per
@@ -134,7 +134,7 @@ falling back to `<dbName>-dev`:
 
 | Store | Production | Development |
 |---|---|---|
-| trulydidas | `khati-ghee-admin` | `khati-ghee-admin-dev` |
+| trulydidas | `trulydidas` | `trulydidas-dev` |
 | salman-cables | `salman-cables-admin` | `salman-cables-admin-dev` |
 | sleepdreem | `sleepdreem-admin` | `sleepdreem-admin-dev` |
 
@@ -184,7 +184,7 @@ Production is configured entirely through the host's environment variables -
 | `PLATFORM_ENC_KEY` | **identical to the one used when seeding** | See below |
 | `PLATFORM_DB_NAME` | `platform` | Same registry as local |
 | `MONGO_MAX_POOL_SIZE` | `10` | Keep low on serverless |
-| `LEGACY_DB_NAME` | `khati-ghee-admin` | Remove once every route is migrated |
+| `LEGACY_DB_NAME` | `trulydidas` | Remove once every route is migrated |
 
 Do **not** set `ALLOW_PROD_DB_IN_DEV` in production - it is only meaningful in
 development and setting it there signals the opposite of what you want.

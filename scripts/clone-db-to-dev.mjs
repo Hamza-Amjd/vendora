@@ -1,13 +1,13 @@
 /**
- * Copies every collection from khati-ghee-admin into khati-ghee-admin-dev.
+ * Copies every collection from trulydidas into trulydidas-dev.
  *
  *   bun --env-file=.env scripts/clone-db-to-dev.mjs
  */
 import mongoose from "mongoose";
 
 const uri = process.env.MONGODB_URL;
-const sourceName = process.env.MONGODB_SOURCE_DB || "khati-ghee-admin";
-const destName = process.env.MONGODB_DEST_DB || "khati-ghee-admin-dev";
+const sourceName = process.env.MONGODB_SOURCE_DB || "trulydidas";
+const destName = process.env.MONGODB_DEST_DB || "trulydidas-dev";
 const BATCH = 500;
 
 if (!uri) {
