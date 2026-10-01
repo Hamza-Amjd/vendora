@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,8 +24,28 @@ export type NavPanelProps = {
   currentStoreSlug?: string;
 };
 
-const isActivePath = (pathname: string, url: string) =>
-  pathname === url || (url !== "/" && pathname.startsWith(url));
+const isPathMatching = (pathname: string, url: string, allUrls: string[]) => {
+  const cleanPath = pathname.replace(/\/$/, "") || "/";
+  const cleanUrl = url.replace(/\/$/, "") || "/";
+
+  if (cleanPath === cleanUrl) return true;
+  if (cleanUrl === "/") return false;
+
+  // If another nav link provides a more specific match for this pathname,
+  // do not activate this parent/broader link (e.g. /settings vs /settings/store).
+  const hasMoreSpecific = allUrls.some((other) => {
+    const cleanOther = other.replace(/\/$/, "") || "/";
+    return (
+      cleanOther !== cleanUrl &&
+      cleanOther.startsWith(cleanUrl) &&
+      (cleanPath === cleanOther || cleanPath.startsWith(cleanOther + "/"))
+    );
+  });
+
+  if (hasMoreSpecific) return false;
+
+  return cleanPath.startsWith(cleanUrl + "/");
+};
 
 const NavPanel = ({
   storeName,
@@ -38,6 +59,10 @@ const NavPanel = ({
   const pathname = usePathname();
   const { logout, loading } = useLogout();
   const sections = isSuperadmin ? [...navSections, superadminNavSection] : navSections;
+  const allNavUrls = useMemo(
+    () => sections.flatMap((section) => section.items.map((item) => item.url)),
+    [sections]
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -89,7 +114,7 @@ const NavPanel = ({
               </h3>
               <ul className="space-y-1">
                 {section.items.map((link) => {
-                  const isActive = isActivePath(pathname, link.url);
+                  const isActive = isPathMatching(pathname, link.url, allNavUrls);
                   return (
                     <li key={link.url}>
                       <Link

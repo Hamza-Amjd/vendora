@@ -36,6 +36,7 @@ const EMPTY: StoreSettings = {
   manualPaymentInstructions: "",
   pantryClubPlanName: "Pantry Club",
   pantryClubPrice: 0,
+  isStripeConfigured: false,
 };
 
 /** The API returns the raw document plus a defaulted `resolved` view. */
@@ -51,6 +52,7 @@ function toSettings(raw: any): StoreSettings {
     manualPaymentInstructions: raw?.manualPaymentInstructions ?? "",
     pantryClubPlanName: raw?.pantryClubPlanName ?? EMPTY.pantryClubPlanName,
     pantryClubPrice: raw?.pantryClubPrice ?? 0,
+    isStripeConfigured: Boolean(raw?.isStripeConfigured),
   };
 }
 
@@ -115,7 +117,7 @@ const SettingsClient = () => {
         <Button
           onClick={save}
           disabled={saving}
-          className="h-11 min-w-40 bg-[#6D4C41] hover:bg-[#4E342E]"
+          className="h-11 min-w-40"
         >
           {saving ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -136,7 +138,7 @@ const SettingsClient = () => {
             onClick={() => setActive(tab.id)}
             className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
               active === tab.id
-                ? "border-[#6D4C41] text-[#6D4C41]"
+                ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >

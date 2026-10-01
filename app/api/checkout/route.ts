@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe, StripeNotConfiguredError } from "@/lib/stripe";
 import { requireTenantContext, withCors } from "@/lib/tenant-context";
@@ -5,6 +6,17 @@ import { isDevelopment } from "@/lib/platform/env";
 import { tenantStoreUrl } from "@/lib/platform/tenants";
 import { formatMoney, fromMinorUnits, stripeCurrency, toMinorUnits } from "@/lib/currency";
 import { getStoreConfig, type StoreConfig } from "@/lib/store-config";
+import {
+  checkoutReturnUrl,
+  createSessionWithTaxFallback,
+  httpsImageOrUndefined,
+  looksLikeEmail,
+  metaValue,
+} from "@/lib/checkout/helpers";
+import { buildQuote } from "@/lib/pricing/quote";
+import { buildServerSessionConfig, MinimumChargeError } from "@/lib/pricing/stripe-session";
+import { lockSingleUse } from "@/lib/campaigns/codes";
+import { lookupStripePromoCode } from "@/lib/campaigns/stripe-promo";
 
 // ✅ Ensure Node runtime (Stripe SDK can't run on Edge)
 export const runtime = "nodejs";
@@ -64,56 +76,18 @@ type CheckoutBody = {
     tax?: number;
     total?: number;
   };
-};
-
-// Only allow https images (Stripe requirement)
-const httpsImageOrUndefined = (arr?: string[]) => {
-  const img = arr?.[0];
-  if (!img) return undefined;
-  try {
-    const u = new URL(img);
-    return u.protocol === "https:" ? [u.toString()] : undefined;
-  } catch {
-    return undefined;
-  }
+  /**
+   * Only used when Setting.checkout.pricingMode === "server" — see the
+   * branch below. Ignored in legacy mode, same as `pricing` above.
+   */
+  email?: string;
+  codes?: string[];
 };
 
 function normalizeSize(size: CartItem["size"]): { name?: string; priceChange?: number } | undefined {
   if (!size) return undefined;
   if (typeof size === "string") return { name: size, priceChange: 0 };
   return size;
-}
-
-/** Stripe metadata values must be strings and at most 500 characters. */
-function metaValue(value: unknown, max = 500): string {
-  const text = String(value ?? "");
-  return text.length <= max ? text : text.slice(0, max);
-}
-
-function looksLikeEmail(value: unknown): value is string {
-  return typeof value === "string" && /\S+@\S+\.\S+/.test(value.trim());
-}
-
-/**
- * Build an absolute return URL. Stripe substitutes `{CHECKOUT_SESSION_ID}`
- * literally, so the braces must not be URL-encoded.
- */
-function checkoutReturnUrl(
-  storeBase: string,
-  path: string,
-  extras?: { success?: boolean; sessionId?: boolean }
-) {
-  const base = storeBase.endsWith("/") ? storeBase : `${storeBase}/`;
-  const url = new URL(path, base);
-  if (extras?.success && !url.searchParams.has("success")) {
-    url.searchParams.set("success", "true");
-  }
-  const href = url.toString();
-  if (extras?.sessionId === false) return href;
-  if (href.includes("{CHECKOUT_SESSION_ID}") || url.searchParams.has("session_id")) {
-    return href;
-  }
-  return `${href}${url.search ? "&" : "?"}session_id={CHECKOUT_SESSION_ID}`;
 }
 
 function jsonError(req: NextRequest, message: string, status: number) {
@@ -207,6 +181,8 @@ export async function POST(req: NextRequest) {
       mode = "payment",
       subscriptionItems = [],
       pricing,
+      email,
+      codes,
     }: CheckoutBody = body;
 
     const origin = req.headers.get("origin");
@@ -293,6 +269,92 @@ export async function POST(req: NextRequest) {
     const cancel_url = customProduct
       ? checkoutReturnUrl(storeBase, checkout.customProductCancelPath, { sessionId: false })
       : checkoutReturnUrl(storeBase, checkout.cancelPath, { sessionId: false });
+
+    // ——— Server-authoritative pricing (campaigns) ———
+    // Custom products keep their own flow (customProductToUnitAmount
+    // already enforces a floor server-side); everything else re-prices
+    // from the Product DB and evaluates live campaigns instead of trusting
+    // cartItems[].price / body.pricing. See lib/pricing/quote.ts.
+    if (checkout.pricingMode === "server" && !customProduct) {
+      const quote = await buildQuote(
+        ctx,
+        config,
+        { items: cartItems, email, codes: Array.isArray(codes) ? codes.slice(0, 5) : undefined },
+        { fresh: true }
+      );
+
+      if (quote.invalid.length > 0) {
+        return jsonError(
+          req,
+          `Some items in your cart are no longer available (${quote.invalid.map((i) => i.reason).join(", ")}).`,
+          400
+        );
+      }
+      if (quote.lines.length === 0) {
+        return jsonError(req, "Not enough data to checkout", 400);
+      }
+      if (checkout.orderMinimum > 0) {
+        const subtotal = fromMinorUnits(quote.totals.subtotal, region.currency);
+        if (subtotal < checkout.orderMinimum) {
+          return jsonError(req, `Minimum order is ${formatMoney(checkout.orderMinimum, region)}.`, 400);
+        }
+      }
+
+      // Fallback for a code we couldn't resolve ourselves but Stripe
+      // knows as an existing promotion code (e.g. WELCOME10) — only when
+      // our own campaigns found nothing of their own to apply, since
+      // Stripe allows only one `discounts` entry per session.
+      let stripePromotionCodeId: string | undefined;
+      if (quote.totals.merchandiseDiscount === 0) {
+        const unresolvedCodes = quote.rejectedCodes.filter((r) => r.reason === "not_found").map((r) => r.code);
+        for (const code of unresolvedCodes) {
+          const match = await lookupStripePromoCode(stripe, code, quote.totals.subtotal, currency);
+          if (match) {
+            stripePromotionCodeId = match.promotionCodeId;
+            break;
+          }
+        }
+      }
+
+      // Hold any single-use code this cart is about to redeem for 30
+      // minutes, so a second concurrent checkout with the same code can't
+      // also "win" it. Shared/multi-use codes are never locked — see
+      // lib/campaigns/codes.ts lockSingleUse.
+      const codeIds = quote.applied.map((a) => a.codeId).filter((id): id is string => Boolean(id));
+      let holdsSingleUseCode = false;
+      if (codeIds.length) {
+        const { CampaignCode } = ctx.models;
+        const codeDocs = await CampaignCode.find({ _id: { $in: codeIds } }).select("maxUses").lean();
+        const singleUseIds = codeDocs.filter((d: any) => d.maxUses === 1).map((d: any) => String(d._id));
+        if (singleUseIds.length) {
+          holdsSingleUseCode = true;
+          const lockRef = randomUUID();
+          for (const id of singleUseIds) {
+            const locked = await lockSingleUse(CampaignCode, id, lockRef);
+            if (!locked) {
+              return jsonError(req, "One of those codes was just used — please try again.", 409);
+            }
+          }
+        }
+      }
+
+      const sessionConfig = await buildServerSessionConfig({
+        stripe,
+        tenant: ctx.tenant,
+        config,
+        quote,
+        successUrl: success_url,
+        cancelUrl: cancel_url,
+        email,
+        stripePromotionCodeId,
+      });
+      if (holdsSingleUseCode) {
+        sessionConfig.expires_at = Math.floor(Date.now() / 1000) + 30 * 60;
+      }
+
+      const session = await createSessionWithTaxFallback(stripe, sessionConfig);
+      return withCors(req, NextResponse.json(session));
+    }
 
     let line_items = [];
 
@@ -445,7 +507,7 @@ export async function POST(req: NextRequest) {
       raw: err?.raw,
     });
 
-    if (err instanceof CheckoutValidationError) {
+    if (err instanceof CheckoutValidationError || err instanceof MinimumChargeError) {
       return jsonError(req, err.message, 400);
     }
 
@@ -457,25 +519,3 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/**
- * Stripe rejects `automatic_tax` for accounts without a registered head office.
- * Rather than make every store configure Stripe Tax before it can sell, retry
- * once without it. A store that never wants it should set taxMode to "none".
- */
-async function createSessionWithTaxFallback(stripe: any, sessionConfig: any) {
-  try {
-    return await stripe.checkout.sessions.create(sessionConfig);
-  } catch (createErr: any) {
-    if (
-      sessionConfig.automatic_tax?.enabled &&
-      (createErr?.message?.includes("automatic tax") ||
-       createErr?.message?.includes("head office") ||
-       createErr?.message?.includes("tax"))
-    ) {
-      console.warn("[checkout_POST] Automatic tax failed; retrying without automatic tax:", createErr.message);
-      delete sessionConfig.automatic_tax;
-      return await stripe.checkout.sessions.create(sessionConfig);
-    }
-    throw createErr;
-  }
-}

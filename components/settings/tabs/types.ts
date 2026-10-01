@@ -10,6 +10,7 @@ export type StoreSettings = StoreConfig & {
   manualPaymentInstructions: string;
   pantryClubPlanName: string;
   pantryClubPrice: number;
+  isStripeConfigured?: boolean;
 };
 
 export type TabProps = {

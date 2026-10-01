@@ -10,9 +10,16 @@ export interface LeadType {
   _id: string;
   name?: string;
   email: string;
-  type: "newsletter" | "loyalty";
+  type: "newsletter" | "loyalty" | "campaign";
+  source?: string;
   status: "pending" | "actioned";
   createdAt: string;
+}
+
+function sourceLabel(lead: Pick<LeadType, "type" | "source">): string {
+  if (lead.type === "loyalty") return "Loyalty Program";
+  if (lead.type === "campaign") return lead.source || "Campaign";
+  return "Newsletter";
 }
 
 export function renderLeadCard(lead: LeadType) {
@@ -24,9 +31,7 @@ export function renderLeadCard(lead: LeadType) {
         <p className="font-semibold text-foreground">{lead.name || "N/A"}</p>
         <p className="truncate text-xs text-muted-foreground">{lead.email}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Badge variant={lead.type === "loyalty" ? "default" : "secondary"}>
-            {lead.type === "loyalty" ? "Loyalty Program" : "Newsletter"}
-          </Badge>
+          <Badge variant={lead.type === "loyalty" ? "default" : "secondary"}>{sourceLabel(lead)}</Badge>
           <Badge className={lead.status === "pending" ? "bg-yellow-500" : "bg-green-500"}>
             {lead.status}
           </Badge>
@@ -58,9 +63,7 @@ export const columns: ColumnDef<LeadType>[] = [
     accessorKey: "type",
     header: "Source",
     cell: ({ row }) => (
-      <Badge variant={row.original.type === "loyalty" ? "default" : "secondary"}>
-        {row.original.type === "loyalty" ? "Loyalty Program" : "Newsletter"}
-      </Badge>
+      <Badge variant={row.original.type === "loyalty" ? "default" : "secondary"}>{sourceLabel(row.original)}</Badge>
     ),
   },
   {

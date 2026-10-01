@@ -6,7 +6,7 @@ import { getColumns, renderOrderCard } from "@/components/orders/OrderColumns";
 import { useMoney } from "@/components/providers/StoreConfigProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Flag } from "lucide-react";
 import toast from "react-hot-toast";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import DashboardPageFrame from "@/components/layout/DashboardPageFrame";
@@ -33,6 +33,11 @@ type OrderStats = {
   payment: typeof emptyPayment;
 };
 
+// "campaign-review"/"repeat-customer-suspect" — set by the webhook when a
+// first-order campaign's email didn't match what Stripe charged, or
+// matched a different email's phone/address. See docs/campaigns.md.
+const FLAG_TAGS = ["campaign-review", "repeat-customer-suspect"];
+
 const Orders = () => {
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<any[]>([]);
@@ -46,6 +51,16 @@ const Orders = () => {
   });
   const { region } = useMoney();
   const columns = useMemo(() => getColumns(region), [region]);
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+
+  const flaggedCount = useMemo(
+    () => orders.filter((o) => Array.isArray(o?.tags) && o.tags.some((t: string) => FLAG_TAGS.includes(t))).length,
+    [orders]
+  );
+  const visibleOrders = useMemo(
+    () => (flaggedOnly ? orders.filter((o) => Array.isArray(o?.tags) && o.tags.some((t: string) => FLAG_TAGS.includes(t))) : orders),
+    [orders, flaggedOnly]
+  );
 
   const getOrders = useCallback(async () => {
     try {
@@ -91,10 +106,18 @@ const Orders = () => {
       title="Orders"
       description="Manage and fulfill customer orders."
       action={
-        <Button variant="outline" onClick={handleRefresh} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          {flaggedCount > 0 && (
+            <Button variant={flaggedOnly ? "default" : "outline"} onClick={() => setFlaggedOnly((v) => !v)}>
+              <Flag className="h-4 w-4 mr-2" />
+              {flaggedOnly ? "Showing flagged" : `${flaggedCount} flagged`}
+            </Button>
+          )}
+          <Button variant="outline" onClick={handleRefresh} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
       }
     >
 
@@ -154,7 +177,7 @@ const Orders = () => {
       ) : (
         <OrderDataTable
           columns={columns}
-          data={orders}
+          data={visibleOrders}
           searchKey="_id"
           onRefresh={getOrders}
           renderCard={(order) => renderOrderCard(order, region)}

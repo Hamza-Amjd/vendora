@@ -33,6 +33,7 @@ import {
     FileText,
     ExternalLink,
     ListChecks,
+    Check,
 } from "lucide-react"
 import toast from "react-hot-toast"
 import { useRouter } from "next/navigation"
@@ -154,6 +155,37 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
         }
     }
 
+    const handleQuickVerifyPayment = async () => {
+        setLoading(true)
+        try {
+            const nextStatus = status === "Pending" ? "Processing" : status
+            const res = await fetch(`/api/orders/${orderDetails._id}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    paymentStatus: "Paid",
+                    status: nextStatus,
+                }),
+            })
+
+            if (res.ok) {
+                setPaymentStatus("Paid")
+                setStatus(nextStatus)
+                toast.success("Payment verified and marked as Paid!")
+                router.refresh()
+            } else {
+                toast.error("Failed to verify payment")
+            }
+        } catch (err) {
+            console.error("[verify_payment]", err)
+            toast.error("Failed to verify payment")
+        } finally {
+            setLoading(false)
+        }
+    }
+
     const placedDate = isMounted && orderDetails.createdAt
         ? date(orderDetails.createdAt, { dateStyle: "medium", timeStyle: "short" })
         : "";
@@ -266,6 +298,36 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                     <span>- {formatCad(orderDetails.discountAmount)}</span>
                                 </div>
                             )}
+                            {Array.isArray(orderDetails.appliedCampaigns) && orderDetails.appliedCampaigns.length > 0 && (
+                                <div className="flex flex-col gap-1.5">
+                                    <span className="text-xs font-medium text-muted-foreground">Campaigns applied</span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {orderDetails.appliedCampaigns.map((c: any, i: number) => (
+                                            <Badge key={i} variant="outline" className="text-xs font-normal">
+                                                {c.title}
+                                                {c.code ? ` · ${c.code}` : ""}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            {Array.isArray(orderDetails.tags) &&
+                                orderDetails.tags.some((t: string) => t === "campaign-review" || t === "repeat-customer-suspect") && (
+                                    <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
+                                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                        <div>
+                                            {orderDetails.tags.includes("repeat-customer-suspect") && (
+                                                <p>
+                                                    This order&apos;s phone or address matches a different email&apos;s past order — double-check
+                                                    before honoring a first-order perk.
+                                                </p>
+                                            )}
+                                            {orderDetails.tags.includes("campaign-review") && (
+                                                <p>The email used at checkout differs from the one that qualified for a campaign — review before fulfilling.</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
                             {orderDetails.taxAmount > 0 && (
                                 <div className="flex justify-between">
                                     <span>Tax</span>
@@ -282,30 +344,72 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 <span>{formatCad(orderDetails.totalAmount)}</span>
                             </div>
 
-                            {orderDetails.paymentIntentId && (
-                                <div className="mt-4 pt-4 border-t text-xs text-grey-2 space-y-1">
-                                    <p>Stripe Payment ID: <span className="font-mono">{orderDetails.paymentIntentId}</span></p>
-                                    <p>Payment Method: {orderDetails.paymentMethod}</p>
-                                    {orderDetails.stripeSessionId && <p>Stripe Session: {orderDetails.stripeSessionId}</p>}
+                            <div className="mt-4 pt-4 border-t space-y-3">
+                                <div className="flex items-center justify-between text-xs">
+                                    <span className="text-muted-foreground font-medium">Payment Method:</span>
+                                    <span className="font-semibold text-foreground px-2 py-0.5 rounded bg-muted border border-border">
+                                        {orderDetails.paymentMethod || "Stripe"}
+                                    </span>
                                 </div>
-                            )}
+
+                                {orderDetails.paymentIntentId && (
+                                    <div className="text-xs text-muted-foreground space-y-1">
+                                        <p>Stripe Payment ID: <span className="font-mono">{orderDetails.paymentIntentId}</span></p>
+                                        {orderDetails.stripeSessionId && <p>Stripe Session: {orderDetails.stripeSessionId}</p>}
+                                    </div>
+                                )}
+
+                                {paymentStatus !== "Paid" && (
+                                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                        <div>
+                                            <p className="font-semibold text-amber-900 dark:text-amber-200">
+                                                Awaiting Payment Verification
+                                            </p>
+                                            <p className="text-amber-800 dark:text-amber-300 text-[11px]">
+                                                {orderDetails.paymentProofUrl
+                                                    ? "Customer uploaded payment proof. Review below and verify."
+                                                    : "Awaiting customer e-transfer / bank payment."}
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            disabled={loading}
+                                            onClick={handleQuickVerifyPayment}
+                                            className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 text-xs h-8"
+                                        >
+                                            <Check className="w-3.5 h-3.5 mr-1" /> Mark as Paid
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
 
                             {orderDetails.paymentProofUrl && (
                                 <div className="mt-4 pt-4 border-t">
                                     <div className="flex items-center justify-between mb-2">
-                                        <p className="text-small-bold text-foreground">Payment proof</p>
+                                        <p className="text-small-bold text-foreground">Payment proof receipt</p>
                                         {orderDetails.paymentProofUploadedAt && (
-                                            <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                                            <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                                                 Uploaded {date(orderDetails.paymentProofUploadedAt, { dateStyle: "medium", timeStyle: "short" })}
                                             </span>
                                         )}
                                     </div>
-                                    <a href={orderDetails.paymentProofUrl} target="_blank" rel="noreferrer">
+                                    <a
+                                        href={orderDetails.paymentProofUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="group relative block overflow-hidden rounded-xl border border-border"
+                                    >
                                         <img
                                             src={orderDetails.paymentProofUrl}
                                             alt="Payment proof uploaded by customer"
-                                            className="max-h-64 rounded-lg border border-border hover:opacity-90 transition-opacity"
+                                            className="max-h-72 w-full object-contain bg-muted/40 transition-transform group-hover:scale-[1.01]"
                                         />
+                                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                                            <span className="rounded-lg bg-white/90 px-3 py-1.5 text-xs font-semibold text-black shadow">
+                                                Click to view full image ↗
+                                            </span>
+                                        </div>
                                     </a>
                                 </div>
                             )}
@@ -384,13 +488,13 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 </div>
                                 <div>
                                     <p className="font-bold">{customer ? customer.name : "Unknown"}</p>
-                                    <p className="text-small-medium text-grey-2">{customer ? customer.email : "No Email"}</p>
+                                    <p className="text-xs text-muted-foreground">{customer ? customer.email : "No Email"}</p>
                                 </div>
                             </div>
                             <Separator />
                             <div className="space-y-2">
                                 <div className="flex items-center gap-2">
-                                    <Mail className="w-4 h-4 text-grey-500 shrink-0" />
+                                    <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
                                     <span className="text-small-medium">{customer ? customer.email : "N/A"}</span>
                                     {customer?.email && (
                                         <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(customer.email, "Email")}>
@@ -400,7 +504,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 </div>
                                 {customer?.phone && (
                                     <div className="flex items-center gap-2">
-                                        <Phone className="w-4 h-4 text-grey-500 shrink-0" />
+                                        <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
                                         <span className="text-small-medium">{customer.phone}</span>
                                         <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(customer.phone, "Phone")}>
                                             <Copy className="w-3.5 h-3.5" />
@@ -409,7 +513,7 @@ export const OrderDetailsClient: React.FC<OrderDetailsClientProps> = ({ orderDet
                                 )}
                                 {shippingPhoneDiffersFromCustomer && (
                                     <div className="flex items-center gap-2">
-                                        <Truck className="w-4 h-4 text-grey-500 shrink-0" />
+                                        <Truck className="w-4 h-4 text-muted-foreground shrink-0" />
                                         <span className="text-small-medium">{address.phone} (Shipping)</span>
                                         <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(address.phone, "Shipping phone")}>
                                             <Copy className="w-3.5 h-3.5" />

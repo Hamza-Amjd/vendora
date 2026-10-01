@@ -237,13 +237,13 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                 </div>
                                 <div>
                                     <p className="font-bold">{subscription.customerName || "Unknown"}</p>
-                                    <p className="text-small-medium text-grey-2">{subscription.customerEmail || "No Email"}</p>
+                                    <p className="text-xs text-muted-foreground">{subscription.customerEmail || "No Email"}</p>
                                 </div>
                             </div>
                             <Separator />
                             <div className="space-y-2">
                                 <div className="flex items-center gap-2">
-                                    <Mail className="w-4 h-4 text-grey-500 shrink-0" />
+                                    <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
                                     <span className="text-small-medium">{subscription.customerEmail || "N/A"}</span>
                                     {subscription.customerEmail && (
                                         <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(subscription.customerEmail, "Email")}>
@@ -253,7 +253,7 @@ export const SubscriptionDetailsClient: React.FC<SubscriptionDetailsClientProps>
                                 </div>
                                 {subscription.phone && (
                                     <div className="flex items-center gap-2">
-                                        <Phone className="w-4 h-4 text-grey-500 shrink-0" />
+                                        <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
                                         <span className="text-small-medium">{subscription.phone}</span>
                                         <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(subscription.phone, "Phone")}>
                                             <Copy className="w-3.5 h-3.5" />

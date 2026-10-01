@@ -78,7 +78,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                   onChange(collection._id);
                   setInputValue("");
                 }}
-                className="hover:bg-grey-2 cursor-pointer"
+                className="hover:bg-accent cursor-pointer"
               >
                 {collection.title}
               </CommandItem>

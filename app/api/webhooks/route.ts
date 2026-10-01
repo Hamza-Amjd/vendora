@@ -4,7 +4,10 @@ import { getStripe } from "@/lib/stripe";
 import { getTenantSecrets } from "@/lib/platform/tenants";
 import { getStoreConfig } from "@/lib/store-config";
 import { fromMinorUnits } from "@/lib/currency";
+import { redeemCode } from "@/lib/campaigns/codes";
 import mongoose from "mongoose";
+
+export const runtime = "nodejs";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -81,7 +84,18 @@ export const POST = async (req: NextRequest) => {
         return new NextResponse("Subscription recorded", { status: 200 });
       }
 
-      const { Customer, Order, Product } = ctx.models;
+      const { Customer, Order, Product, Campaign, CampaignCode } = ctx.models;
+
+      // Idempotency: Stripe retries this webhook on timeout or a non-2xx
+      // response, and re-running the code below would both create a
+      // duplicate Order and decrement stock a second time. Bail out early
+      // if we've already recorded this session.
+      const existing = await Order.exists({ stripeSessionId: session.id });
+      if (existing) {
+        console.log(`[webhooks] Order already recorded for session ${session.id}, skipping`);
+        return new NextResponse("Already processed", { status: 200 });
+      }
+
       const { region } = await getStoreConfig(ctx);
 
       // Expand line items to get full product data and metadata
@@ -190,6 +204,11 @@ export const POST = async (req: NextRequest) => {
             color: metadata.color || "N/A",
             size: metadata.size || "N/A",
             quantity: item.quantity,
+            // Set only by server-mode checkout (lib/pricing/stripe-session.ts)
+            // — undefined on every legacy/Phase-1 line, so the field is
+            // simply absent in the saved document rather than 0.
+            ...(metadata.productType === "gift" ? { isGift: true } : {}),
+            ...(metadata.discount ? { discountAmount: fromMinorUnits(Number(metadata.discount) || 0, region.currency) } : {}),
           };
         }
       }));
@@ -248,6 +267,116 @@ export const POST = async (req: NextRequest) => {
 
       await newOrder.save();
       console.log("Order created successfully:", newOrder._id);
+
+      // Campaigns bookkeeping — only for sessions built by server-mode
+      // checkout (lib/pricing/stripe-session.ts sets metadata.pricing).
+      // Wrapped so any failure here never blocks order creation itself.
+      if (session.metadata?.pricing === "server") {
+        try {
+          const appliedRaw = String(session.metadata?.applied || "");
+          const entries = appliedRaw
+            .split(",")
+            .filter(Boolean)
+            .map((entry: string) => {
+              const [id, amount, shippingDiscount, codeId] = entry.split(":");
+              return {
+                id,
+                amount: fromMinorUnits(Number(amount) || 0, region.currency),
+                shippingDiscount: fromMinorUnits(Number(shippingDiscount) || 0, region.currency),
+                codeId: codeId || undefined,
+              };
+            });
+
+          const dbIds = entries
+            .map((e) => e.id)
+            .filter((id) => id && !id.startsWith("builtin:") && mongoose.Types.ObjectId.isValid(id));
+          const campaignDocs = dbIds.length
+            ? await Campaign.find({ _id: { $in: dbIds } }).select("title type conditions.customer").lean<any[]>()
+            : [];
+          const byId = new Map(campaignDocs.map((c: any) => [String(c._id), c]));
+
+          const codeIds = entries.map((e) => e.codeId).filter((id): id is string => Boolean(id && mongoose.Types.ObjectId.isValid(id)));
+          const codeDocs = codeIds.length
+            ? await CampaignCode.find({ _id: { $in: codeIds } }).select("code").lean<any[]>()
+            : [];
+          const codeById = new Map(codeDocs.map((c: any) => [String(c._id), c.code]));
+
+          const appliedCampaigns = entries.map((e) => {
+            const isBuiltin = e.id.startsWith("builtin:");
+            const doc = isBuiltin ? null : byId.get(e.id);
+            return {
+              campaign: isBuiltin ? undefined : e.id,
+              builtin: isBuiltin ? e.id.slice("builtin:".length) : undefined,
+              title: isBuiltin ? "Free shipping threshold" : doc?.title || "Campaign",
+              type: isBuiltin ? "free_shipping" : doc?.type || "free_shipping",
+              code: e.codeId ? codeById.get(e.codeId) : undefined,
+              amount: e.amount,
+              shippingDiscount: e.shippingDiscount,
+            };
+          });
+
+          // Mark every redeemed code used — best-effort; a failure here
+          // never blocks the order, it just means a usage count update
+          // was missed (soft limits anyway, see docs/campaigns.md).
+          for (const e of entries) {
+            if (!e.codeId || !mongoose.Types.ObjectId.isValid(e.codeId)) continue;
+            await redeemCode(CampaignCode, e.codeId, String(newOrder._id)).catch((err) =>
+              console.error("[webhooks] Failed to mark code redeemed:", err)
+            );
+          }
+
+          const tags: string[] = [];
+
+          // Stripe's actual coupon discount should match what the metadata
+          // claims (metadata is only a best-effort record — Stripe's own
+          // total_details.amount_discount, already captured in
+          // `discountAmount` above, is the source of truth). A mismatch
+          // means the coupon didn't apply as expected and the order needs
+          // a human to check it, not a silent under/over-discount.
+          const metadataMerchDiscount = entries
+            .filter((e) => !e.shippingDiscount || e.amount > 0) // shipping-only entries don't touch the coupon
+            .reduce((sum, e) => sum + e.amount, 0);
+          if (metadataMerchDiscount > 0 && discountAmount < metadataMerchDiscount - 0.01) {
+            tags.push("campaign-review");
+          }
+
+          // The synthetic builtin threshold campaign is always customer:"all"
+          // (see compile.ts), so only a real DB campaign can trigger this.
+          const hadFirstOrderCampaign = campaignDocs.some((c: any) => c.conditions?.customer === "first_order");
+
+          if (hadFirstOrderCampaign && newOrder.customerEmailKey) {
+            const matchConditions: Record<string, unknown>[] = [];
+            if (newOrder.phoneKey) matchConditions.push({ phoneKey: newOrder.phoneKey });
+            if (newOrder.addressKey) matchConditions.push({ addressKey: newOrder.addressKey });
+
+            if (matchConditions.length) {
+              const suspect = await Order.exists({
+                _id: { $ne: newOrder._id },
+                customerEmailKey: { $ne: newOrder.customerEmailKey },
+                $or: matchConditions,
+              });
+              if (suspect) tags.push("repeat-customer-suspect");
+            }
+
+            const metaEmailKey = String(session.metadata?.emailKey || "");
+            if (metaEmailKey && metaEmailKey !== newOrder.customerEmailKey) {
+              tags.push("campaign-review");
+            }
+          }
+
+          if (appliedCampaigns.length || tags.length) {
+            await Order.updateOne(
+              { _id: newOrder._id },
+              {
+                ...(appliedCampaigns.length ? { $set: { appliedCampaigns, pricingMode: "server" } } : {}),
+                ...(tags.length ? { $addToSet: { tags: { $each: tags } } } : {}),
+              }
+            );
+          }
+        } catch (campaignErr) {
+          console.error("[webhooks] Failed to record campaign bookkeeping:", campaignErr);
+        }
+      }
 
       // Customer association (using email)
       if (customerInfo.email) {

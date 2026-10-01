@@ -4,6 +4,8 @@ import { useDatabase } from "./platform/connection";
 import { requireTenant, tenantDbName } from "./platform/tenants";
 import type { TenantDoc } from "./platform/models";
 
+import { campaignSchema } from "./models/Campaign";
+import { campaignCodeSchema } from "./models/CampaignCode";
 import { categorySchema } from "./models/Category";
 import { collectionSchema } from "./models/Collection";
 import { customerSchema } from "./models/Customer";
@@ -23,6 +25,8 @@ import { wholesaleRequestSchema } from "./models/WholesaleRequest";
  */
 export function tenantModels(db: mongoose.Connection) {
   return {
+    Campaign: db.models.Campaign || db.model("Campaign", campaignSchema),
+    CampaignCode: db.models.CampaignCode || db.model("CampaignCode", campaignCodeSchema),
     Category: db.models.Category || db.model("Category", categorySchema),
     Collection: db.models.Collection || db.model("Collection", collectionSchema),
     Customer: db.models.Customer || db.model("Customer", customerSchema),

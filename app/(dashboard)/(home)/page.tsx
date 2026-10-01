@@ -22,6 +22,7 @@ import RecentOrders from "@/components/dashboard/RecentOrders";
 import TopProducts from "@/components/dashboard/TopProducts";
 import LowStock from "@/components/dashboard/LowStock";
 import StorePickerGrid from "@/components/dashboard/StorePickerGrid";
+import DashboardPaymentBanner from "@/components/dashboard/DashboardPaymentBanner";
 import { getDashboardSummary } from "@/lib/actions/dashboard";
 import { parseRangeParams, type DashboardPeriod } from "@/lib/analytics/range";
 import { Button } from "@/components/ui/button";
@@ -90,10 +91,11 @@ export default async function Home({
 
   const params = await searchParams;
   const { period, range } = parseRangeParams(params);
-  const [summary, { region }] = await Promise.all([
+  const [summary, storeConfig] = await Promise.all([
     getDashboardSummary(period),
     getSessionStoreConfig(),
   ]);
+  const { region, checkoutMethod } = storeConfig;
   const formatCad = (n: number) => formatMoney(n, region, { fractionDigits: 0 });
   const { kpis } = summary;
   const revUp = kpis.revenueChangePercent >= 0;
@@ -207,6 +209,8 @@ export default async function Home({
         <RecentOrders orders={summary.recentOrders.slice(0, 5)} />
         <LowStock products={summary.lowStockProducts.slice(0, 5)} />
       </div>
+
+      <DashboardPaymentBanner checkoutMethod={checkoutMethod} />
     </DashboardPageFrame>
   );
 }

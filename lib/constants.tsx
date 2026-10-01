@@ -12,6 +12,7 @@ import {
   Repeat,
   ShieldCheck,
   BarChart3,
+  Megaphone,
 } from "lucide-react";
 
 import type { JSX } from "react";
@@ -30,6 +31,7 @@ const productsLink: NavItem = { url: "/products", icon: <Tag size={20} />, label
 const ordersLink: NavItem = { url: "/orders", icon: <ShoppingBag size={20} />, label: "Orders" };
 const customersLink: NavItem = { url: "/customers", icon: <UsersRound size={20} />, label: "Customers" };
 const wholesaleLink: NavItem = { url: "/wholesale", icon: <Package size={20} />, label: "Wholesale" };
+const campaignsLink: NavItem = { url: "/campaigns", icon: <Megaphone size={20} />, label: "Campaigns" };
 const leadsLink: NavItem = { url: "/leads", icon: <UserPlus size={20} />, label: "Leads" };
 const pantryClubLink: NavItem = { url: "/pantry-club", icon: <Repeat size={20} />, label: "Pantry Club" };
 const settingsLink: NavItem = { url: "/settings", icon: <Settings size={20} />, label: "Settings" };
@@ -46,6 +48,7 @@ export const navLinks: NavItem[] = [
   ordersLink,
   customersLink,
   wholesaleLink,
+  campaignsLink,
   leadsLink,
   pantryClubLink,
   settingsLink,
@@ -64,6 +67,10 @@ export const navSections: { title: string; items: NavItem[] }[] = [
   {
     title: "Orders",
     items: [ordersLink, wholesaleLink],
+  },
+  {
+    title: "Marketing",
+    items: [campaignsLink],
   },
   {
     title: "Subscriptions",

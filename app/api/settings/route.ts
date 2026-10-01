@@ -4,6 +4,8 @@ import { requireTenantContext, withCors } from "@/lib/tenant-context";
 import { currencyMeta, isSupportedCurrency, normalizeCurrency } from "@/lib/currency";
 import { invalidateStoreConfig, normalizeStoreConfig } from "@/lib/store-config";
 
+import { isStripeConfigured } from "@/lib/stripe";
+
 export const GET = async (req: NextRequest) => {
     try {
         const { ctx, error } = await requireTenantContext(req);
@@ -32,6 +34,7 @@ export const GET = async (req: NextRequest) => {
         const body = {
             ...(settings.toObject ? settings.toObject() : settings),
             resolved: normalizeStoreConfig(settings.toObject ? settings.toObject() : settings),
+            isStripeConfigured: isStripeConfigured(ctx.tenant),
         };
 
         return withCors(req, NextResponse.json(body, { status: 200 }));
@@ -78,6 +81,7 @@ const CHECKOUT_FIELDS: Record<string, (v: any) => any> = {
     customProductMinPrice: Number,
     customProductCollectShipping: Boolean,
     orderMinimum: Number,
+    pricingMode: (v) => (v === "server" ? "server" : "legacy"),
 };
 
 export const POST = async (req: NextRequest) => {

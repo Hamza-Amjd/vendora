@@ -55,6 +55,10 @@ export const SettingSchema = new mongoose.Schema({
         customProductCollectShipping: { type: Boolean, default: false },
         // 0 disables the check.
         orderMinimum: { type: Number, default: 0 },
+        // "legacy": unchanged checkout/webhook/manual-order behaviour.
+        // "server": campaigns apply; prices are re-derived from the DB.
+        // See lib/campaigns and docs/campaigns.md before switching.
+        pricingMode: { type: String, enum: ["legacy", "server"], default: "legacy" },
     },
 
     shipping: {

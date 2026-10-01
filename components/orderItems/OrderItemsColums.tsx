@@ -18,7 +18,7 @@ export function getColumns(region: Region): ColumnDef<OrderItemType>[] {
         return (
           <div className="flex flex-col gap-1 py-1">
             <p className="font-bold text-blue-1">Custom: {row.original.customName}</p>
-            <p className="text-xs text-grey-2/80 leading-relaxed italic line-clamp-2">&quot;{row.original.customDescription}&quot;</p>
+            <p className="text-xs text-muted-foreground leading-relaxed italic line-clamp-2">&quot;{row.original.customDescription}&quot;</p>
             {row.original.customSpecs && (
               <div className="mt-2 text-xs bg-blue-50 text-blue-800 p-2 rounded border border-blue-100 italic">
                 <span className="font-bold not-italic">Specs: </span> {row.original.customSpecs}

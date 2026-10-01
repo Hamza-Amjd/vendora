@@ -88,7 +88,7 @@ const config: Config = {
         // frozen hex.
         "white-1": "hsl(var(--card))",
         "grey-1": "hsl(var(--muted-foreground))",
-        "grey-2": "hsl(var(--muted) / 0.5)",
+        "grey-2": "hsl(var(--muted-foreground) / 0.7)",
 
         "blue-1": "hsl(var(--primary))",
         "blue-2": "hsl(var(--info) / 0.7)",

@@ -32,6 +32,16 @@ export type CheckoutConfig = {
   /** When false, custom-product Stripe sessions skip shipping (Marwas-style). */
   customProductCollectShipping: boolean;
   orderMinimum: number;
+  /**
+   * "legacy" (default): checkout, the webhook and manual orders behave
+   * exactly as before — client-sent prices and shipping are trusted.
+   * "server": campaigns apply, and checkout/manual orders re-price the
+   * cart from the Product DB via lib/pricing/quote.ts. See docs/campaigns.md
+   * before switching a store that has a storefront promo (e.g. a
+   * client-side "first order free shipping" flag) still relying on the
+   * legacy behaviour.
+   */
+  pricingMode: "legacy" | "server";
 };
 
 export type ShippingConfig = {
@@ -76,6 +86,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
     customProductMinPrice: 25,
     customProductCollectShipping: false,
     orderMinimum: 0,
+    pricingMode: "legacy",
   },
   shipping: {
     enabled: true,
@@ -185,6 +196,7 @@ export function normalizeStoreConfig(raw: RawSetting): StoreConfig {
         d.checkout.customProductCollectShipping
       ),
       orderMinimum: Math.max(0, num(s.checkout?.orderMinimum, d.checkout.orderMinimum)),
+      pricingMode: oneOf(s.checkout?.pricingMode, ["legacy", "server"] as const, d.checkout.pricingMode),
     },
     shipping: {
       enabled: bool(s.shipping?.enabled, d.shipping.enabled),

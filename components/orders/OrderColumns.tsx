@@ -39,6 +39,18 @@ export function renderOrderCard(order: OrderColumnType, region: Region) {
         <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${paymentStyles[order.paymentStatus] ?? "bg-gray-400 text-white"}`}>
           {order.paymentStatus}
         </span>
+        <span className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium border border-border bg-muted text-foreground">
+          {order.paymentMethod?.toLowerCase().includes("manual") ||
+          order.paymentMethod?.toLowerCase().includes("transfer") ||
+          order.paymentMethod?.toLowerCase().includes("bank")
+            ? "🏦 E-Transfer"
+            : "💳 Stripe"}
+        </span>
+        {order.hasPaymentProof && (
+          <span className="inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">
+            📸 Proof
+          </span>
+        )}
         <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${fulfillmentStyles[fulfillment] ?? "bg-gray-400 text-white"}`}>
           {fulfillment}
         </span>
@@ -81,8 +93,8 @@ export function getColumns(region: Region): ColumnDef<OrderColumnType>[] {
     header: "Customer",
     cell: ({ row }) => (
       <div className="flex flex-col">
-        <span className="font-medium">{row.original.customer}</span>
-        <span className="text-small-medium text-grey-2">{row.original.email}</span>
+        <span className="font-medium text-foreground">{row.original.customer}</span>
+        <span className="text-xs text-muted-foreground">{row.original.email}</span>
       </div>
     ),
   },
@@ -91,6 +103,11 @@ export function getColumns(region: Region): ColumnDef<OrderColumnType>[] {
     header: "Payment",
     cell: ({ row }) => {
       const status = row.original.paymentStatus;
+      const method = row.original.paymentMethod || "Stripe";
+      const isManual =
+        method.toLowerCase().includes("manual") ||
+        method.toLowerCase().includes("transfer") ||
+        method.toLowerCase().includes("bank");
       const paymentStyles: Record<string, string> = {
         Paid: "bg-green-600 text-white",
         Pending: "bg-amber-500 text-white",
@@ -100,9 +117,25 @@ export function getColumns(region: Region): ColumnDef<OrderColumnType>[] {
       const colorClass = paymentStyles[status] ?? "bg-gray-400 text-white";
 
       return (
-        <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${colorClass}`}>
-          {status}
-        </span>
+        <div className="flex flex-col gap-1 items-start">
+          <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colorClass}`}>
+            {status}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 text-[11px] font-medium rounded px-1.5 py-0.5 ${
+              isManual
+                ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300/40"
+                : "bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-300/40"
+            }`}
+          >
+            {isManual ? "E-Transfer" : "Stripe"}
+          </span>
+          {isManual && row.original.hasPaymentProof && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/40 px-1 rounded border border-emerald-200">
+              📸 Proof
+            </span>
+          )}
+        </div>
       );
     },
   },

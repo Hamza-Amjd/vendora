@@ -95,6 +95,8 @@ export type OrderColumnType = {
   itemCount: number;
   totalAmount: number;
   paymentStatus: string;
+  paymentMethod?: string;
+  hasPaymentProof?: boolean;
   fulfillmentStatus?: string;
   createdAt: string;
   originalCreatedAt: string;

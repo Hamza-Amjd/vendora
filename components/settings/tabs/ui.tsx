@@ -78,7 +78,7 @@ export function CardChoice<T extends string>({
           onClick={() => onChange(opt.value)}
           className={`rounded-xl border-2 p-4 text-left transition-colors ${
             value === opt.value
-              ? "border-[#6D4C41] bg-[#6D4C41]/5"
+              ? "border-primary bg-primary/5"
               : "border-border hover:border-muted-foreground/40"
           }`}
         >

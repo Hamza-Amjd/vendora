@@ -40,6 +40,8 @@ export const GET = async (req: NextRequest) => {
         itemCount: order.products.reduce((sum: number, item: any) => sum + item.quantity, 0),
         totalAmount: order.totalAmount,
         paymentStatus: order.paymentStatus || "Pending",
+        paymentMethod: order.paymentMethod || "Stripe",
+        hasPaymentProof: Boolean(order.paymentProofUrl),
         fulfillmentStatus: order.status,
         createdAt: format(order.createdAt, "MMM do, yyyy, HH:mm"),
         originalCreatedAt: order.createdAt,

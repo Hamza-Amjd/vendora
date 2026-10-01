@@ -148,6 +148,13 @@ const RegionalTab = ({ settings, update }: TabProps) => {
             tab and collect payment manually — orders and Pantry Club subscriptions both
             support that flow.
           </p>
+          <button
+            type="button"
+            onClick={() => update({ checkoutMethod: "manual" })}
+            className="mt-3 inline-flex items-center rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-amber-700 transition"
+          >
+            Switch checkout to E-Transfer / Bank now
+          </button>
         </Callout>
       ) : null}
 

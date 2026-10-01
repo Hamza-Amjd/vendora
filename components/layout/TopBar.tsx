@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import EnvironmentBadge from "./EnvironmentBadge";
 import NavPanel from "./NavPanel";
 import NotificationBell from "./NotificationBell";
+import PaymentMethodQuickSwitcher from "@/components/settings/PaymentMethodQuickSwitcher";
 
 type TopBarProps = {
   storeName?: string;
@@ -80,7 +81,8 @@ const TopBar = ({
           </span>
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <PaymentMethodQuickSwitcher compact />
           <NotificationBell />
           <EnvironmentBadge environment={environment} />
         </div>
