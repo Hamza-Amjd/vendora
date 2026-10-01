@@ -23,12 +23,15 @@ function sourceLabel(lead: Pick<LeadType, "type" | "source">): string {
 }
 
 export function renderLeadCard(lead: LeadType) {
-  const name = lead.name || lead.email;
+  const displayName = lead.name || "N/A";
   return (
     <div className="flex items-center gap-3">
-      <EntityThumbnail alt={name} fallback={name} />
+      <EntityThumbnail
+        alt={lead.name || lead.email || "Lead"}
+        isAvatar
+      />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-foreground">{lead.name || "N/A"}</p>
+        <p className="font-semibold text-foreground">{displayName}</p>
         <p className="truncate text-xs text-muted-foreground">{lead.email}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Badge variant={lead.type === "loyalty" ? "default" : "secondary"}>{sourceLabel(lead)}</Badge>
@@ -48,10 +51,10 @@ export const columns: ColumnDef<LeadType>[] = [
     cell: ({ row }) => (
       <div className="flex items-center gap-3">
         <EntityThumbnail
-          alt={row.original.name || row.original.email}
-          fallback={row.original.name || row.original.email}
+          alt={row.original.name || row.original.email || "Lead"}
+          isAvatar
         />
-        <span>{row.original.name || "N/A"}</span>
+        <span className="font-medium">{row.original.name || "N/A"}</span>
       </div>
     ),
   },

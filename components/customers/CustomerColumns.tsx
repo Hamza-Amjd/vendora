@@ -10,9 +10,12 @@ import { formatMoney, type Region } from "@/lib/currency";
 export function renderCustomerCard(customer: CustomerType, region: Region) {
   return (
     <Link href={`/customers/${customer._id}`} className="flex items-center gap-3">
-      <EntityThumbnail alt={customer.name} fallback={customer.name} />
+      <EntityThumbnail
+        alt={customer.name || customer.email || "Customer"}
+        isAvatar
+      />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-foreground">{customer.name}</p>
+        <p className="font-semibold text-foreground">{customer.name || "N/A"}</p>
         <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
         <p className="mt-1 text-xs text-muted-foreground">
           {customer.totalOrders} orders · {formatMoney(customer.totalSpent || 0, region)}
@@ -30,8 +33,11 @@ export function getColumns(region: Region): ColumnDef<CustomerType>[] {
     header: "Name",
     cell: ({ row }) => (
       <div className="flex items-center gap-3">
-        <EntityThumbnail alt={row.original.name} fallback={row.original.name} />
-        <span className="font-medium">{row.original.name}</span>
+        <EntityThumbnail
+          alt={row.original.name || row.original.email || "Customer"}
+          isAvatar
+        />
+        <span className="font-medium">{row.original.name || "N/A"}</span>
       </div>
     ),
   },
