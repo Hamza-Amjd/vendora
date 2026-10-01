@@ -34,6 +34,7 @@ const EntityThumbnail = ({
         alt={alt}
         width={size}
         height={size}
+        unoptimized
         className={cn(
           "shrink-0 rounded-lg border border-border object-cover",
           className

@@ -77,6 +77,7 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
                   className="object-cover"
                   fill
                   sizes="200px"
+                  unoptimized
                 />
               </button>
               <div className="absolute top-0 right-0 z-10">
