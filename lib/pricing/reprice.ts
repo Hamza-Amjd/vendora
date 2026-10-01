@@ -22,9 +22,11 @@ import type { Minor } from "@/lib/campaigns/types";
 export type RepriceItemInput = {
   id?: string | number;
   _id?: string | number;
-  /** Bundle variant id, when the caller has one. Falls back to matching by title. */
-  variantId?: string;
+  /** Bundle variant id, when the caller has one. Falls back to matching by title, edition, or price. */
+  variantId?: string | number;
   title?: string;
+  category?: string;
+  price?: number;
   size?: string | { name?: string; priceChange?: number } | null;
   color?: string;
   quantity?: number;
@@ -132,16 +134,42 @@ export async function repriceCart(
       title = item.title || product.title;
     } else if (product.isBundle) {
       const bundleProducts: any[] = product.bundleProducts || [];
-      const variant = item.variantId
-        ? bundleProducts.find((b) => String(b.id) === String(item.variantId))
-        : bundleProducts.find((b) => b.name === item.title);
-      if (!variant) {
+      let variant = item.variantId
+        ? bundleProducts.find(
+            (b) => String(b.id) === String(item.variantId) || String(b._id) === String(item.variantId)
+          )
+        : undefined;
+
+      if (!variant && item.title) {
+        variant = bundleProducts.find(
+          (b) =>
+            b.name === item.title ||
+            (b.edition && (item.category === b.edition || item.title?.includes(b.edition)))
+        );
+      }
+
+      if (!variant && typeof item.price === "number") {
+        variant = bundleProducts.find((b) => Number(b.price) === item.price);
+      }
+
+      if (variant) {
+        isBundleVariant = true;
+        unitMajor = Number(variant.price) || 0;
+        title = variant.name || product.title;
+        sizeName = variant.edition || undefined;
+      } else if (decimal(product.price) > 0) {
+        unitMajor = decimal(product.price);
+        title = item.title || product.title;
+      } else if (bundleProducts.length > 0) {
+        variant = bundleProducts[0];
+        isBundleVariant = true;
+        unitMajor = Number(variant.price) || 0;
+        title = variant.name || product.title;
+        sizeName = variant.edition || undefined;
+      } else {
         invalid.push({ index, reason: "bundle_variant_not_found" });
         return;
       }
-      isBundleVariant = true;
-      unitMajor = Number(variant.price) || 0;
-      title = variant.name;
     } else {
       const sizeInput = item.size;
       const sizeNameFromInput = typeof sizeInput === "string" ? sizeInput : sizeInput?.name;
